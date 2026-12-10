@@ -13,3 +13,4 @@ Invite-only PWA: Next.js 16, Prisma 7, Neon Postgres, Auth.js (email + password)
 
 ## Rules
 All business logic lives in `src/domain/` and takes the signed-in user's id. Money is integer paise. Dates are IST calendar dates; pass `now`/`today` in, never read the clock in domain code.
+
