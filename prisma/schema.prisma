@@ -8,13 +8,14 @@ datasource db {
 }
 
 model User {
-  id             String   @id @default(cuid())
-  email          String   @unique
-  name           String?
-  passwordHash   String?
-  isGuest        Boolean  @default(false)
-  startersSeeded Boolean  @default(false)
-  createdAt      DateTime @default(now())
+  id              String    @id @default(cuid())
+  email           String    @unique
+  name            String?
+  passwordHash    String?
+  isGuest         Boolean   @default(false)
+  startersSeeded  Boolean   @default(false)
+  reminderShownOn DateTime? @db.Date // IST date the reminder pop-up last showed
+  createdAt       DateTime  @default(now())
 
   consents      Consent[]
   accounts      Account[]
@@ -190,6 +191,7 @@ model Bill {
   maxPayments      Int?
   remindDaysBefore Int       @default(3)
   paused           Boolean   @default(false)
+  snoozedUntil     DateTime? @db.Date // hidden from reminders until this date
   createdAt        DateTime  @default(now())
   user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   envelope         Envelope  @relation(fields: [envelopeId], references: [id], onDelete: NoAction)

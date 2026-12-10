@@ -112,7 +112,7 @@ export async function upcomingBills(userId: string) {
       if (date < iso(b.activeFrom) || paid.has(k)) continue;
       out.push({
         billId: b.id, name: b.name, amount: b.amount, envelopeId: b.envelopeId, accountId: b.accountId,
-        remindDaysBefore: b.remindDaysBefore, occurrence: k, date,
+        remindDaysBefore: b.remindDaysBefore, snoozedUntil: b.snoozedUntil ? iso(b.snoozedUntil) : null, occurrence: k, date,
       });
       break;
     }
