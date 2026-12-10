@@ -1,0 +1,112 @@
+import { z } from "zod";
+import { prisma } from "@/lib/db";
+
+const Paise = z.number().int().positive().max(2_147_483_647);
+const IstDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((s) => new Date(`${s}T00:00:00Z`).toISOString().startsWith(s), "invalid date");
+const Note = z.string().trim().max(200).optional();
+
+const ExpenseInput = z.object({
+  accountId: z.string(),
+  envelopeId: z.string(),
+  amount: Paise,
+  date: IstDate,
+  note: Note,
+});
+const TransferInput = z
+  .object({ fromAccountId: z.string(), toAccountId: z.string(), amount: Paise, date: IstDate, note: Note })
+  .refine((t) => t.fromAccountId !== t.toAccountId, "same account");
+
+export type ExpenseInputType = z.input<typeof ExpenseInput>;
+export type TransferInputType = z.input<typeof TransferInput>;
+
+const day = (s: string) => new Date(`${s}T00:00:00Z`);
+
+/** Throws NOT_FOUND unless every given account/envelope id belongs to this user. */
+async function requireOwned(userId: string, accountIds: string[], envelopeId?: string) {
+  const ids = [...new Set(accountIds)];
+  const accounts = await prisma.account.count({ where: { userId, id: { in: ids } } });
+  const envelopes = envelopeId ? await prisma.envelope.count({ where: { userId, id: envelopeId } }) : 1;
+  if (accounts !== ids.length || envelopes !== 1) throw new Error("NOT_FOUND");
+}
+
+/** Throws NOT_FOUND if the account or envelope isn't this user's. An expense is saved even if the envelope is short. */
+export async function recordExpense(userId: string, input: ExpenseInputType) {
+  const d = ExpenseInput.parse(input);
+  await requireOwned(userId, [d.accountId], d.envelopeId);
+  return prisma.expense.create({ data: { ...d, userId, date: day(d.date) } });
+}
+
+/** Throws NOT_FOUND if the expense, account or envelope isn't this user's. */
+export async function editExpense(userId: string, id: string, input: ExpenseInputType) {
+  const d = ExpenseInput.parse(input);
+  await requireOwned(userId, [d.accountId], d.envelopeId);
+  const r = await prisma.expense.updateMany({ where: { id, userId }, data: { ...d, date: day(d.date) } });
+  if (r.count === 0) throw new Error("NOT_FOUND");
+}
+
+/** Throws NOT_FOUND if the expense isn't this user's. */
+export async function deleteExpense(userId: string, id: string) {
+  const r = await prisma.expense.deleteMany({ where: { id, userId } });
+  if (r.count === 0) throw new Error("NOT_FOUND");
+}
+
+/** Moves money between two accounts (e.g. paying a card bill). Not spending; envelopes untouched. */
+export async function recordTransfer(userId: string, input: TransferInputType) {
+  const d = TransferInput.parse(input);
+  await requireOwned(userId, [d.fromAccountId, d.toAccountId]);
+  return prisma.transfer.create({ data: { ...d, userId, date: day(d.date) } });
+}
+
+/** Opening balance − expenses − transfers out + transfers in, in paise. A card owing money is negative. */
+export async function accountBalances(userId: string) {
+  const [accounts, spent, out, inn] = await Promise.all([
+    prisma.account.findMany({ where: { userId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
+    prisma.expense.groupBy({ by: ["accountId"], where: { userId }, _sum: { amount: true } }),
+    prisma.transfer.groupBy({ by: ["fromAccountId"], where: { userId }, _sum: { amount: true } }),
+    prisma.transfer.groupBy({ by: ["toAccountId"], where: { userId }, _sum: { amount: true } }),
+  ]);
+  return accounts.map((a) => ({
+    id: a.id,
+    balance:
+      a.openingBalance -
+      (spent.find((s) => s.accountId === a.id)?._sum.amount ?? 0) -
+      (out.find((s) => s.fromAccountId === a.id)?._sum.amount ?? 0) +
+      (inn.find((s) => s.toAccountId === a.id)?._sum.amount ?? 0),
+  }));
+}
+
+/** Envelope balance in paise (all time). Allocations are added by the salary-allocation ticket; may be negative. */
+export async function envelopeBalances(userId: string) {
+  const [envelopes, spent] = await Promise.all([
+    prisma.envelope.findMany({ where: { userId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
+    prisma.expense.groupBy({ by: ["envelopeId"], where: { userId }, _sum: { amount: true } }),
+  ]);
+  return envelopes.map((e) => ({
+    id: e.id,
+    balance: 0 - (spent.find((s) => s.envelopeId === e.id)?._sum.amount ?? 0),
+  }));
+}
+
+/** Total expenses in the IST calendar month containing `today` ("YYYY-MM-DD"). */
+export async function monthSpending(userId: string, today: string) {
+  const start = day(`${IstDate.parse(today).slice(0, 7)}-01`);
+  const next = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+  const r = await prisma.expense.aggregate({
+    where: { userId, date: { gte: start, lt: next } },
+    _sum: { amount: true },
+  });
+  return r._sum.amount ?? 0;
+}
+
+/** Expenses newest first, with the date as "YYYY-MM-DD". */
+export async function listExpenses(userId: string) {
+  const rows = await prisma.expense.findMany({
+    where: { userId },
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    take: 100,
+  });
+  return rows.map((r) => ({ ...r, date: r.date.toISOString().slice(0, 10) }));
+}

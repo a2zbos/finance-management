@@ -19,6 +19,8 @@ model User {
   consents  Consent[]
   accounts  Account[]
   envelopes Envelope[]
+  expenses  Expense[]
+  transfers Transfer[]
 }
 
 model Consent {
@@ -45,16 +47,52 @@ model Account {
   openingBalance Int         @default(0) // paise
   createdAt      DateTime    @default(now())
   user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expenses       Expense[]
+  transfersOut   Transfer[]  @relation("TransferFrom")
+  transfersIn    Transfer[]  @relation("TransferTo")
 
   @@index([userId])
 }
 
 model Envelope {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
   name      String
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expenses  Expense[]
 
   @@unique([userId, name])
+}
+
+model Expense {
+  id         String   @id @default(cuid())
+  userId     String
+  accountId  String
+  envelopeId String
+  amount     Int // paise, > 0
+  date       DateTime @db.Date // IST calendar date
+  note       String?
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account    Account  @relation(fields: [accountId], references: [id], onDelete: NoAction)
+  envelope   Envelope @relation(fields: [envelopeId], references: [id], onDelete: NoAction)
+
+  @@index([userId, date])
+}
+
+model Transfer {
+  id            String   @id @default(cuid())
+  userId        String
+  fromAccountId String
+  toAccountId   String
+  amount        Int // paise, > 0
+  date          DateTime @db.Date // IST calendar date
+  note          String?
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  from          Account  @relation("TransferFrom", fields: [fromAccountId], references: [id], onDelete: NoAction)
+  to            Account  @relation("TransferTo", fields: [toAccountId], references: [id], onDelete: NoAction)
+
+  @@index([userId, date])
 }
