@@ -23,7 +23,7 @@ export async function updateAccount(userId: string, id: string, input: AccountIn
   if (r.count === 0) throw new Error("NOT_FOUND");
 }
 
-/** Throws NOT_FOUND (not this user's) or HAS_TRANSACTIONS (expenses/transfers still use it). */
+/** Throws NOT_FOUND (not this user's) or HAS_TRANSACTIONS (it still has transactions, income or allocations). */
 export async function deleteAccount(userId: string, id: string) {
   try {
     const r = await prisma.account.deleteMany({ where: { id, userId } });

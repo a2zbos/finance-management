@@ -51,6 +51,8 @@ export async function allocate(userId: string, input: AllocateInputType) {
   const d = AllocateInput.parse(input);
   await requireOwned(userId, [], d.lines.map((l) => l.envelopeId));
   await prisma.$transaction(async (tx) => {
+    // Serialise this user's allocations so two concurrent submits can't both pass the check.
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
     const total = d.lines.reduce((sum, l) => sum + l.amount, 0);
     if (total > (await unassignedIn(tx, userId))) throw new Error("EXCEEDS_UNASSIGNED");
     await tx.allocation.createMany({

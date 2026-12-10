@@ -99,4 +99,12 @@ describe("income, allocation and moving money", () => {
     await expect(recordIncome(b, { accountId: bank, amount: 1, date: "2026-12-01" })).rejects.toThrow("NOT_FOUND");
     await expect(moveMoney(b, { fromEnvelopeId: rent, toEnvelopeId: bEnv, amount: 1, date: "2026-12-01" })).rejects.toThrow("NOT_FOUND");
   });
+
+  it("two simultaneous allocations can't together exceed Unassigned", async () => {
+    await recordIncome(u, { accountId: bank, amount: 1000, date: "2026-12-01" });
+    const one = () => allocate(u, { date: "2026-12-01", lines: [{ envelopeId: rent, amount: 600 }] });
+    const results = await Promise.allSettled([one(), one()]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(await unassigned(u)).toBe(400);
+  });
 });

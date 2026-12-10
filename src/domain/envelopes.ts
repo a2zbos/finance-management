@@ -40,7 +40,7 @@ export async function renameEnvelope(userId: string, id: string, name: string) {
   }
 }
 
-/** Throws NOT_FOUND (not this user's) or HAS_TRANSACTIONS (expenses/transfers still use it). */
+/** Throws NOT_FOUND (not this user's) or HAS_TRANSACTIONS (it still has transactions, income or allocations). */
 export async function deleteEnvelope(userId: string, id: string) {
   try {
     const r = await prisma.envelope.deleteMany({ where: { id, userId } });
