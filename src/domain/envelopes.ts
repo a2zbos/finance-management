@@ -40,10 +40,15 @@ export async function renameEnvelope(userId: string, id: string, name: string) {
   }
 }
 
-/** Throws NOT_FOUND if the envelope isn't this user's. */
+/** Throws NOT_FOUND (not this user's) or HAS_TRANSACTIONS (expenses/transfers still use it). */
 export async function deleteEnvelope(userId: string, id: string) {
-  const r = await prisma.envelope.deleteMany({ where: { id, userId } });
-  if (r.count === 0) throw new Error("NOT_FOUND");
+  try {
+    const r = await prisma.envelope.deleteMany({ where: { id, userId } });
+    if (r.count === 0) throw new Error("NOT_FOUND");
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2003") throw new Error("HAS_TRANSACTIONS");
+    throw e;
+  }
 }
 
 function mapDuplicate(e: unknown) {

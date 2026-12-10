@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { Prisma } from "@/generated/prisma/client";
 
 const AccountInput = z.object({
   name: z.string().trim().min(1).max(60),
@@ -22,8 +23,13 @@ export async function updateAccount(userId: string, id: string, input: AccountIn
   if (r.count === 0) throw new Error("NOT_FOUND");
 }
 
-/** Throws NOT_FOUND if the account isn't this user's. */
+/** Throws NOT_FOUND (not this user's) or HAS_TRANSACTIONS (expenses/transfers still use it). */
 export async function deleteAccount(userId: string, id: string) {
-  const r = await prisma.account.deleteMany({ where: { id, userId } });
-  if (r.count === 0) throw new Error("NOT_FOUND");
+  try {
+    const r = await prisma.account.deleteMany({ where: { id, userId } });
+    if (r.count === 0) throw new Error("NOT_FOUND");
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2003") throw new Error("HAS_TRANSACTIONS");
+    throw e;
+  }
 }

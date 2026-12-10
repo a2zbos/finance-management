@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetDb } from "../../test/reset-db";
 import { upsertUser } from "./users";
-import { createAccount } from "./accounts";
-import { createEnvelope } from "./envelopes";
+import { createAccount, deleteAccount } from "./accounts";
+import { createEnvelope, deleteEnvelope } from "./envelopes";
 import {
   accountBalances, deleteExpense, editExpense, envelopeBalances, monthSpending, recordExpense, recordTransfer,
 } from "./spending";
@@ -92,5 +92,15 @@ describe("expenses and transfers", () => {
     expect(await accountBalances(b)).toEqual([{ id: bBank, balance: 0 }]);
     expect(await monthSpending(b, "2026-12-10")).toBe(0);
     expect(await monthSpending(u, "2026-12-10")).toBe(100);
+  });
+
+  it("refuses to delete an account or envelope that has transactions, until they are gone", async () => {
+    const e = await recordExpense(u, { accountId: bank, envelopeId: food, amount: 100, date: "2026-12-05" });
+    await expect(deleteAccount(u, bank)).rejects.toThrow("HAS_TRANSACTIONS");
+    await expect(deleteEnvelope(u, food)).rejects.toThrow("HAS_TRANSACTIONS");
+    await recordTransfer(u, { fromAccountId: card, toAccountId: bank, amount: 1, date: "2026-12-05" });
+    await expect(deleteAccount(u, card)).rejects.toThrow("HAS_TRANSACTIONS");
+    await deleteExpense(u, e.id);
+    await expect(deleteEnvelope(u, food)).resolves.toBeUndefined();
   });
 });
