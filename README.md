@@ -1,10 +1,10 @@
 # Finance Management
 
-Invite-only PWA: Next.js 16, Prisma 7, Neon Postgres, Auth.js (Google), Tailwind 4. Spec: `../../../.scratch/finance-management/spec.md`.
+Invite-only PWA: Next.js 16, Prisma 7, Neon Postgres, Auth.js (email + password), Tailwind 4. Spec: `../../../.scratch/finance-management/spec.md`.
 
 ## Setup
 1. `npm install`
-2. Copy `.env.example` to `.env`; fill `DATABASE_URL` and `TEST_DATABASE_URL` (Neon **dev** branch), `AUTH_SECRET` (`npx auth secret`), `AUTH_GOOGLE_ID/SECRET`, `ALLOWED_EMAILS`.
+2. Copy `.env.example` to `.env`; fill `DATABASE_URL` and `TEST_DATABASE_URL` (Neon **dev** branch), `AUTH_SECRET` (`npx auth secret`), `ALLOWED_EMAILS`.
 3. `npx prisma migrate dev` (first time creates the initial migration)
 4. `npm run dev`
 

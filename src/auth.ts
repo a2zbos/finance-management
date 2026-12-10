@@ -1,21 +1,28 @@
 import NextAuth from "next-auth";
-import Google from "next-auth/providers/google";
+import Credentials from "next-auth/providers/credentials";
+import { z } from "zod";
 import { isAllowed } from "@/lib/allowlist";
-import { upsertUser } from "@/domain/users";
+import { verifyPassword } from "@/domain/users";
+
+const Login = z.object({ email: z.string().email(), password: z.string().min(1) });
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  providers: [Google],
+  providers: [
+    Credentials({
+      async authorize(raw) {
+        const parsed = Login.safeParse(raw);
+        if (!parsed.success) return null;
+        const u = await verifyPassword(parsed.data.email, parsed.data.password);
+        if (!u || !isAllowed(u.email)) return null;
+        return { id: u.id, email: u.email, name: u.name };
+      },
+    }),
+  ],
   session: { strategy: "jwt" },
   pages: { signIn: "/signin", error: "/signin" },
   callbacks: {
-    signIn({ user }) {
-      return isAllowed(user.email) ? true : "/not-invited";
-    },
-    async jwt({ token, user }) {
-      if (user?.email) {
-        const u = await upsertUser({ email: user.email, name: user.name });
-        token.uid = u.id;
-      }
+    jwt({ token, user }) {
+      if (user?.id) token.uid = user.id;
       return token;
     },
     session({ session, token }) {
