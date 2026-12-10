@@ -110,3 +110,19 @@ export async function listExpenses(userId: string) {
   });
   return rows.map((r) => ({ ...r, date: r.date.toISOString().slice(0, 10) }));
 }
+
+/** Throws NOT_FOUND if the transfer isn't this user's. */
+export async function deleteTransfer(userId: string, id: string) {
+  const r = await prisma.transfer.deleteMany({ where: { id, userId } });
+  if (r.count === 0) throw new Error("NOT_FOUND");
+}
+
+/** Transfers newest first, with the date as "YYYY-MM-DD". */
+export async function listTransfers(userId: string) {
+  const rows = await prisma.transfer.findMany({
+    where: { userId },
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    take: 100,
+  });
+  return rows.map((r) => ({ ...r, date: r.date.toISOString().slice(0, 10) }));
+}

@@ -4,7 +4,7 @@ import { upsertUser } from "./users";
 import { createAccount, deleteAccount } from "./accounts";
 import { createEnvelope, deleteEnvelope } from "./envelopes";
 import {
-  accountBalances, deleteExpense, editExpense, envelopeBalances, monthSpending, recordExpense, recordTransfer,
+  accountBalances, deleteExpense, deleteTransfer, editExpense, listTransfers, envelopeBalances, monthSpending, recordExpense, recordTransfer,
 } from "./spending";
 
 describe("expenses and transfers", () => {
@@ -102,5 +102,17 @@ describe("expenses and transfers", () => {
     await expect(deleteAccount(u, card)).rejects.toThrow("HAS_TRANSACTIONS");
     await deleteExpense(u, e.id);
     await expect(deleteEnvelope(u, food)).resolves.toBeUndefined();
+  });
+
+  it("lists and deletes a transfer, restoring both balances; B cannot delete A's", async () => {
+    const t = await recordTransfer(u, { fromAccountId: bank, toAccountId: card, amount: 40000, date: "2026-12-05" });
+    expect((await listTransfers(u)).map((x) => [x.id, x.date, x.amount])).toEqual([[t.id, "2026-12-05", 40000]]);
+    const b = (await upsertUser({ email: "b@x.com" })).id;
+    await expect(deleteTransfer(b, t.id)).rejects.toThrow("NOT_FOUND");
+    expect(await listTransfers(b)).toEqual([]);
+    await deleteTransfer(u, t.id);
+    expect(await bal(bank)).toBe(100000);
+    expect(await bal(card)).toBe(0);
+    expect(await listTransfers(u)).toEqual([]);
   });
 });
