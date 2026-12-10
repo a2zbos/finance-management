@@ -25,6 +25,7 @@ model User {
   allocations   Allocation[]
   moves         Move[]
   templateLines TemplateLine[]
+  bills         Bill[]
 }
 
 model Consent {
@@ -55,6 +56,7 @@ model Account {
   transfersOut   Transfer[]  @relation("TransferFrom")
   transfersIn    Transfer[]  @relation("TransferTo")
   incomes        Income[]
+  bills          Bill[]
 
   @@index([userId])
 }
@@ -70,6 +72,7 @@ model Envelope {
   movesOut      Move[]         @relation("MoveFrom")
   movesIn       Move[]         @relation("MoveTo")
   templateLines TemplateLine[]
+  bills         Bill[]
 
   @@unique([userId, name])
 }
@@ -82,11 +85,15 @@ model Expense {
   amount     Int // paise, > 0
   date       DateTime @db.Date // IST calendar date
   note       String?
+  billId     String? // set when this expense paid a bill occurrence
+  occurrence Int? // 0-based index of the paid occurrence
   createdAt  DateTime @default(now())
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   account    Account  @relation(fields: [accountId], references: [id], onDelete: NoAction)
   envelope   Envelope @relation(fields: [envelopeId], references: [id], onDelete: NoAction)
+  bill       Bill?    @relation(fields: [billId], references: [id], onDelete: SetNull)
 
+  @@unique([billId, occurrence])
   @@index([userId, date])
 }
 
@@ -160,4 +167,34 @@ model TemplateLine {
   envelope   Envelope @relation(fields: [envelopeId], references: [id], onDelete: Cascade)
 
   @@unique([userId, envelopeId])
+}
+
+enum Frequency {
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+model Bill {
+  id               String    @id @default(cuid())
+  userId           String
+  name             String
+  amount           Int // estimate, paise
+  envelopeId       String
+  accountId        String
+  frequency        Frequency
+  startDate        DateTime  @db.Date // first due date; anchors the schedule (day of month / weekday)
+  activeFrom       DateTime  @db.Date // occurrences before this are ignored (bill added late, or resumed)
+  endDate          DateTime? @db.Date
+  maxPayments      Int?
+  remindDaysBefore Int       @default(3)
+  paused           Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  envelope         Envelope  @relation(fields: [envelopeId], references: [id], onDelete: NoAction)
+  account          Account   @relation(fields: [accountId], references: [id], onDelete: NoAction)
+  expenses         Expense[]
+
+  @@index([userId])
 }
