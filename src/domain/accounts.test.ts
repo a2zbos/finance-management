@@ -34,3 +34,11 @@ describe("accounts", () => {
     expect((await listAccounts(a))[0].name).toBe("HDFC");
   });
 });
+
+describe("account limits", () => {
+  it("rejects an opening balance beyond the DB integer range", async () => {
+    await resetDb();
+    const u = (await upsertUser({ email: "a@x.com" })).id;
+    await expect(createAccount(u, { name: "Big", type: "BANK", openingBalance: 2_147_483_648 })).rejects.toThrow();
+  });
+});

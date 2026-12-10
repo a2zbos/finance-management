@@ -9,7 +9,7 @@ export const STARTER_ENVELOPES = [
 const Name = z.string().trim().min(1).max(40);
 
 export function listEnvelopes(userId: string) {
-  return prisma.envelope.findMany({ where: { userId }, orderBy: { createdAt: "asc" } });
+  return prisma.envelope.findMany({ where: { userId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
 }
 
 /** Creates the starter envelopes once per user (deleted ones stay deleted). */

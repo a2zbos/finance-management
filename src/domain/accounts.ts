@@ -4,14 +4,14 @@ import { prisma } from "@/lib/db";
 const AccountInput = z.object({
   name: z.string().trim().min(1).max(60),
   type: z.enum(["BANK", "CASH", "CARD"]),
-  openingBalance: z.number().int(), // paise; a card may start negative
+  openingBalance: z.number().int().min(-2_147_483_648).max(2_147_483_647), // paise (DB INTEGER); a card may start negative
 });
 const Name = AccountInput.shape.name;
 
 export type AccountInputType = z.input<typeof AccountInput>;
 
 export function listAccounts(userId: string) {
-  return prisma.account.findMany({ where: { userId }, orderBy: { createdAt: "asc" } });
+  return prisma.account.findMany({ where: { userId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
 }
 
 export async function createAccount(userId: string, input: AccountInputType) {
