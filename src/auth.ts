@@ -1,13 +1,32 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { z } from "zod";
 import { isAllowed } from "@/lib/allowlist";
 import { verifyPassword } from "@/domain/users";
+import { createDemoUser } from "@/domain/demo";
+
+class DemoFull extends CredentialsSignin {
+  code = "demo_full";
+}
 
 const Login = z.object({ email: z.string().email(), password: z.string().min(1) });
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
+    // "Try demo": takes no input and signs in as a brand-new guest, so there is no id or password to forge.
+    Credentials({
+      id: "demo",
+      credentials: {},
+      async authorize() {
+        try {
+          const g = await createDemoUser(new Date());
+          return { id: g.id, email: g.email, name: g.name };
+        } catch (e) {
+          if (e instanceof Error && e.message === "DEMO_FULL") throw new DemoFull();
+          throw e;
+        }
+      },
+    }),
     Credentials({
       async authorize(raw) {
         const parsed = Login.safeParse(raw);

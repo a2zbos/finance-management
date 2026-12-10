@@ -12,3 +12,5 @@
 next-env.d.ts
 /src/generated
 .neon
+/test-results
+/playwright-report

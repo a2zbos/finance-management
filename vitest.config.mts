@@ -7,5 +7,6 @@ export default defineConfig({
     environment: "node",
     setupFiles: ["./vitest.setup.ts"],
     fileParallelism: false,
+    exclude: ["e2e/**", "node_modules/**"],
   },
 });

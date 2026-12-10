@@ -50,3 +50,8 @@ export async function recordConsent(userId: string, policyVersion: string, now: 
     create: { userId, policyVersion, acceptedAt: now },
   });
 }
+
+/** Whether the user is a demo guest and when they were created; null if no such user (e.g. purged). */
+export async function getUserStatus(userId: string) {
+  return prisma.user.findUnique({ where: { id: userId }, select: { isGuest: true, createdAt: true } });
+}
