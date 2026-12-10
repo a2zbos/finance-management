@@ -1,4 +1,5 @@
 import { signOut } from "@/auth";
+import { unassigned } from "@/domain/allocation";
 import { accountBalances, envelopeBalances, monthSpending } from "@/domain/spending";
 import { listAccounts } from "@/domain/accounts";
 import { listEnvelopes } from "@/domain/envelopes";
@@ -8,12 +9,13 @@ import { requireUser } from "@/lib/session";
 
 export default async function Dashboard() {
   const userId = await requireUser();
-  const [accounts, envelopes, accBal, envBal, spent] = await Promise.all([
+  const [accounts, envelopes, accBal, envBal, spent, left] = await Promise.all([
     listAccounts(userId),
     listEnvelopes(userId),
     accountBalances(userId),
     envelopeBalances(userId),
     monthSpending(userId, istDate(new Date())),
+    unassigned(userId),
   ]);
   return (
     <>
@@ -21,9 +23,11 @@ export default async function Dashboard() {
       <p className="mt-4 space-x-4 text-stone-600">
         <a className="underline" href="/accounts">Accounts</a>
         <a className="underline" href="/envelopes">Envelopes</a>
+        <a className="underline" href="/allocate">Income &amp; allocation</a>
         <a className="underline" href="/expenses">Expenses</a>
       </p>
       <p className="mt-4">Spent this month: {formatRupees(spent)}</p>
+      <p>Unassigned: {formatRupees(left)}</p>
       <h2 className="mt-6 font-semibold">Envelopes</h2>
       <ul>
         {envelopes.map((e) => {

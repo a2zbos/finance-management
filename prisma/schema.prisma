@@ -16,11 +16,15 @@ model User {
   startersSeeded Boolean  @default(false)
   createdAt      DateTime @default(now())
 
-  consents  Consent[]
-  accounts  Account[]
-  envelopes Envelope[]
-  expenses  Expense[]
-  transfers Transfer[]
+  consents      Consent[]
+  accounts      Account[]
+  envelopes     Envelope[]
+  expenses      Expense[]
+  transfers     Transfer[]
+  incomes       Income[]
+  allocations   Allocation[]
+  moves         Move[]
+  templateLines TemplateLine[]
 }
 
 model Consent {
@@ -50,17 +54,22 @@ model Account {
   expenses       Expense[]
   transfersOut   Transfer[]  @relation("TransferFrom")
   transfersIn    Transfer[]  @relation("TransferTo")
+  incomes        Income[]
 
   @@index([userId])
 }
 
 model Envelope {
-  id        String    @id @default(cuid())
-  userId    String
-  name      String
-  createdAt DateTime  @default(now())
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expenses  Expense[]
+  id            String         @id @default(cuid())
+  userId        String
+  name          String
+  createdAt     DateTime       @default(now())
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expenses      Expense[]
+  allocations   Allocation[]
+  movesOut      Move[]         @relation("MoveFrom")
+  movesIn       Move[]         @relation("MoveTo")
+  templateLines TemplateLine[]
 
   @@unique([userId, name])
 }
@@ -95,4 +104,60 @@ model Transfer {
   to            Account  @relation("TransferTo", fields: [toAccountId], references: [id], onDelete: NoAction)
 
   @@index([userId, date])
+}
+
+model Income {
+  id        String   @id @default(cuid())
+  userId    String
+  accountId String
+  amount    Int // paise, > 0
+  date      DateTime @db.Date // IST calendar date
+  note      String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: NoAction)
+
+  @@index([userId, date])
+}
+
+// Money moved from Unassigned into an envelope.
+model Allocation {
+  id         String   @id @default(cuid())
+  userId     String
+  envelopeId String
+  amount     Int // paise, > 0
+  date       DateTime @db.Date
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  envelope   Envelope @relation(fields: [envelopeId], references: [id], onDelete: NoAction)
+
+  @@index([userId])
+}
+
+// Money moved from one envelope to another.
+model Move {
+  id             String   @id @default(cuid())
+  userId         String
+  fromEnvelopeId String
+  toEnvelopeId   String
+  amount         Int // paise, > 0
+  date           DateTime @db.Date
+  createdAt      DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  from           Envelope @relation("MoveFrom", fields: [fromEnvelopeId], references: [id], onDelete: NoAction)
+  to             Envelope @relation("MoveTo", fields: [toEnvelopeId], references: [id], onDelete: NoAction)
+
+  @@index([userId])
+}
+
+// The user's saved split, used to pre-fill the next allocation.
+model TemplateLine {
+  id         String   @id @default(cuid())
+  userId     String
+  envelopeId String
+  amount     Int // paise
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  envelope   Envelope @relation(fields: [envelopeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, envelopeId])
 }

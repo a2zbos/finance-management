@@ -1,11 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { IstDate, Paise, day, requireOwned } from "./shared";
 
-const Paise = z.number().int().positive().max(2_147_483_647);
-const IstDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((s) => new Date(`${s}T00:00:00Z`).toISOString().startsWith(s), "invalid date");
 const Note = z.string().trim().max(200).optional();
 
 const ExpenseInput = z.object({
@@ -22,27 +18,17 @@ const TransferInput = z
 export type ExpenseInputType = z.input<typeof ExpenseInput>;
 export type TransferInputType = z.input<typeof TransferInput>;
 
-const day = (s: string) => new Date(`${s}T00:00:00Z`);
-
-/** Throws NOT_FOUND unless every given account/envelope id belongs to this user. */
-async function requireOwned(userId: string, accountIds: string[], envelopeId?: string) {
-  const ids = [...new Set(accountIds)];
-  const accounts = await prisma.account.count({ where: { userId, id: { in: ids } } });
-  const envelopes = envelopeId ? await prisma.envelope.count({ where: { userId, id: envelopeId } }) : 1;
-  if (accounts !== ids.length || envelopes !== 1) throw new Error("NOT_FOUND");
-}
-
 /** Throws NOT_FOUND if the account or envelope isn't this user's. An expense is saved even if the envelope is short. */
 export async function recordExpense(userId: string, input: ExpenseInputType) {
   const d = ExpenseInput.parse(input);
-  await requireOwned(userId, [d.accountId], d.envelopeId);
+  await requireOwned(userId, [d.accountId], [d.envelopeId]);
   return prisma.expense.create({ data: { ...d, userId, date: day(d.date) } });
 }
 
 /** Throws NOT_FOUND if the expense, account or envelope isn't this user's. */
 export async function editExpense(userId: string, id: string, input: ExpenseInputType) {
   const d = ExpenseInput.parse(input);
-  await requireOwned(userId, [d.accountId], d.envelopeId);
+  await requireOwned(userId, [d.accountId], [d.envelopeId]);
   const r = await prisma.expense.updateMany({ where: { id, userId }, data: { ...d, date: day(d.date) } });
   if (r.count === 0) throw new Error("NOT_FOUND");
 }
@@ -60,33 +46,42 @@ export async function recordTransfer(userId: string, input: TransferInputType) {
   return prisma.transfer.create({ data: { ...d, userId, date: day(d.date) } });
 }
 
-/** Opening balance − expenses − transfers out + transfers in, in paise. A card owing money is negative. */
+/** Opening balance + income − expenses − transfers out + transfers in, in paise. A card owing money is negative. */
 export async function accountBalances(userId: string) {
-  const [accounts, spent, out, inn] = await Promise.all([
+  const [accounts, spent, out, inn, earned] = await Promise.all([
     prisma.account.findMany({ where: { userId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
     prisma.expense.groupBy({ by: ["accountId"], where: { userId }, _sum: { amount: true } }),
     prisma.transfer.groupBy({ by: ["fromAccountId"], where: { userId }, _sum: { amount: true } }),
     prisma.transfer.groupBy({ by: ["toAccountId"], where: { userId }, _sum: { amount: true } }),
+    prisma.income.groupBy({ by: ["accountId"], where: { userId }, _sum: { amount: true } }),
   ]);
   return accounts.map((a) => ({
     id: a.id,
     balance:
-      a.openingBalance -
+      a.openingBalance +
+      (earned.find((s) => s.accountId === a.id)?._sum.amount ?? 0) -
       (spent.find((s) => s.accountId === a.id)?._sum.amount ?? 0) -
       (out.find((s) => s.fromAccountId === a.id)?._sum.amount ?? 0) +
       (inn.find((s) => s.toAccountId === a.id)?._sum.amount ?? 0),
   }));
 }
 
-/** Envelope balance in paise (all time). Allocations are added by the salary-allocation ticket; may be negative. */
+/** Envelope balance in paise, all time (so leftovers roll over): allocated + moved in − moved out − spent. May be negative. */
 export async function envelopeBalances(userId: string) {
-  const [envelopes, spent] = await Promise.all([
+  const [envelopes, spent, allocated, movedOut, movedIn] = await Promise.all([
     prisma.envelope.findMany({ where: { userId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
     prisma.expense.groupBy({ by: ["envelopeId"], where: { userId }, _sum: { amount: true } }),
+    prisma.allocation.groupBy({ by: ["envelopeId"], where: { userId }, _sum: { amount: true } }),
+    prisma.move.groupBy({ by: ["fromEnvelopeId"], where: { userId }, _sum: { amount: true } }),
+    prisma.move.groupBy({ by: ["toEnvelopeId"], where: { userId }, _sum: { amount: true } }),
   ]);
   return envelopes.map((e) => ({
     id: e.id,
-    balance: 0 - (spent.find((s) => s.envelopeId === e.id)?._sum.amount ?? 0),
+    balance:
+      (allocated.find((s) => s.envelopeId === e.id)?._sum.amount ?? 0) +
+      (movedIn.find((s) => s.toEnvelopeId === e.id)?._sum.amount ?? 0) -
+      (movedOut.find((s) => s.fromEnvelopeId === e.id)?._sum.amount ?? 0) -
+      (spent.find((s) => s.envelopeId === e.id)?._sum.amount ?? 0),
   }));
 }
 
