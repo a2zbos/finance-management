@@ -14,5 +14,5 @@ export function rupeesToPaise(input: string): number {
   const s = input.replace(/[,\s₹]/g, "");
   const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(s);
   if (!m) throw new Error(`Invalid amount: "${input}"`);
-  return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0") || 0);
+  return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
 }

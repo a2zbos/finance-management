@@ -1,11 +1,14 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { isAllowed } from "@/lib/allowlist";
 import { hasConsent, recordConsent } from "@/domain/users";
 import { POLICY_VERSION } from "@/lib/policy";
 
 export default async function Consent() {
-  const id = (await auth())?.user?.id;
+  const session = await auth();
+  const id = session?.user?.id;
   if (!id) redirect("/signin");
+  if (!isAllowed(session.user.email)) redirect("/not-invited");
   if (await hasConsent(id, POLICY_VERSION)) redirect("/");
 
   return (
