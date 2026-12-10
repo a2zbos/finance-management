@@ -92,6 +92,14 @@ describe("recurring bills", () => {
     expect(await listExpenses(u)).toHaveLength(1);
   });
 
+  it("locks the schedule once a payment exists, but still allows other edits", async () => {
+    const bill = await createBill(u, base(), "2027-01-10");
+    await markBillPaid(u, { billId: bill.id, occurrence: 0, paidOn: "2027-01-31" });
+    await expect(updateBill(u, bill.id, { ...base(), frequency: "WEEKLY" })).rejects.toThrow("SCHEDULE_LOCKED");
+    await expect(updateBill(u, bill.id, { ...base(), startDate: "2027-01-15" })).rejects.toThrow("SCHEDULE_LOCKED");
+    await expect(updateBill(u, bill.id, { ...base(), amount: 2200000 })).resolves.toBeUndefined();
+  });
+
   it("an account used by a bill can't be deleted", async () => {
     await createBill(u, base(), "2027-01-10");
     await expect(deleteAccount(u, bank)).rejects.toThrow("HAS_TRANSACTIONS");
@@ -102,6 +110,7 @@ describe("recurring bills", () => {
     await expect(createBill(u, { ...base(), amount: 0 }, "2027-01-10")).rejects.toThrow();
     await expect(createBill(u, { ...base(), remindDaysBefore: -1 }, "2027-01-10")).rejects.toThrow();
     await expect(createBill(u, { ...base(), maxPayments: 0 }, "2027-01-10")).rejects.toThrow();
+    await expect(createBill(u, { ...base(), endDate: "2027-01-01" }, "2027-01-10")).rejects.toThrow();
   });
 
   it("isolates users: B cannot see, edit, pay, pause or delete A's bill, or use A's ids", async () => {

@@ -14,7 +14,7 @@ const BillInput = z.object({
   endDate: IstDate.nullish(),
   maxPayments: z.number().int().positive().nullish(),
   remindDaysBefore: z.number().int().min(0).max(60).default(3),
-});
+}).refine((b) => !b.endDate || b.endDate >= b.startDate, "end date before start date");
 const PayInput = z.object({
   billId: z.string(),
   occurrence: z.number().int().min(0),
@@ -60,12 +60,16 @@ export async function createBill(userId: string, input: BillInputType, today: st
   });
 }
 
-/** Throws NOT_FOUND if the bill, envelope or account isn't this user's. */
+/** Throws NOT_FOUND, or SCHEDULE_LOCKED if start date or frequency change after a payment. */
 export async function updateBill(userId: string, id: string, input: BillInputType) {
   const d = BillInput.parse(input);
   await requireOwned(userId, [d.accountId], [d.envelopeId]);
-  const bill = await prisma.bill.findFirst({ where: { id, userId } });
+  const bill = await prisma.bill.findFirst({ where: { id, userId }, include: { _count: { select: { expenses: true } } } });
   if (!bill) throw new Error("NOT_FOUND");
+  // Paid occurrences are stored by index, so the schedule can't change once any have been paid.
+  if (bill._count.expenses > 0 && (d.startDate !== iso(bill.startDate) || d.frequency !== bill.frequency)) {
+    throw new Error("SCHEDULE_LOCKED");
+  }
   await prisma.bill.update({
     where: { id },
     data: {
