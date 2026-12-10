@@ -8,14 +8,17 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  name         String?
-  passwordHash String?
-  isGuest      Boolean  @default(false)
-  createdAt    DateTime @default(now())
+  id             String   @id @default(cuid())
+  email          String   @unique
+  name           String?
+  passwordHash   String?
+  isGuest        Boolean  @default(false)
+  startersSeeded Boolean  @default(false)
+  createdAt      DateTime @default(now())
 
-  consents Consent[]
+  consents  Consent[]
+  accounts  Account[]
+  envelopes Envelope[]
 }
 
 model Consent {
@@ -26,4 +29,32 @@ model Consent {
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, policyVersion])
+}
+
+enum AccountType {
+  BANK
+  CASH
+  CARD
+}
+
+model Account {
+  id             String      @id @default(cuid())
+  userId         String
+  name           String
+  type           AccountType
+  openingBalance Int         @default(0) // paise
+  createdAt      DateTime    @default(now())
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Envelope {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
 }
