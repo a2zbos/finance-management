@@ -14,3 +14,4 @@ next-env.d.ts
 .neon
 /test-results
 /playwright-report
+/AGENTS.md

@@ -14,11 +14,18 @@ import { POLICY_VERSION } from "@/lib/policy";
 const NOW = new Date("2027-03-12T06:00:00Z"); // 11:30 IST, 12 Mar 2027
 const TODAY = "2027-03-12";
 
+// createdAt comes from the DB clock; pin it to NOW so the lazy purge in createDemoUser doesn't see these as expired.
+async function guest(opts?: { maxGuests?: number }) {
+  const g = await createDemoUser(NOW, opts);
+  await prisma.user.update({ where: { id: g.id }, data: { createdAt: NOW } });
+  return g;
+}
+
 describe("demo mode", () => {
   beforeEach(resetDb);
 
   it("creates a private guest with 3 months of realistic data, ready to use", async () => {
-    const g = await createDemoUser(NOW);
+    const g = await guest();
     expect(g.isGuest).toBe(true);
     expect(g.passwordHash).toBeNull();
     expect(await hasConsent(g.id, POLICY_VERSION)).toBe(true);
@@ -54,8 +61,8 @@ describe("demo mode", () => {
   }, 60_000);
 
   it("gives each guest their own private copy", async () => {
-    const a = await createDemoUser(NOW);
-    const b = await createDemoUser(NOW);
+    const a = await guest();
+    const b = await guest();
     expect(a.email).not.toBe(b.email);
     const idsA = (await listAccounts(a.id)).map((x) => x.id);
     const idsB = (await listAccounts(b.id)).map((x) => x.id);
@@ -65,21 +72,29 @@ describe("demo mode", () => {
   }, 20_000);
 
   it("refuses with DEMO_FULL once the cap of guests exists", async () => {
-    await createDemoUser(NOW, { maxGuests: 2 });
-    await createDemoUser(NOW, { maxGuests: 2 });
-    await expect(createDemoUser(NOW, { maxGuests: 2 })).rejects.toThrow("DEMO_FULL");
+    await guest({ maxGuests: 2 });
+    await guest({ maxGuests: 2 });
+    await expect(guest({ maxGuests: 2 })).rejects.toThrow("DEMO_FULL");
     expect(await prisma.user.count({ where: { isGuest: true } })).toBe(2);
   }, 20_000);
 
   it("real users don't count towards the cap", async () => {
     await upsertUser({ email: "real@x.com" });
-    await createDemoUser(NOW, { maxGuests: 1 });
-    await expect(createDemoUser(NOW, { maxGuests: 1 })).rejects.toThrow("DEMO_FULL");
+    await guest({ maxGuests: 1 });
+    await expect(guest({ maxGuests: 1 })).rejects.toThrow("DEMO_FULL");
+  }, 20_000);
+
+  it("sign-up clears expired guests first, so they don't hold the cap", async () => {
+    const old = await guest({ maxGuests: 1 });
+    await prisma.user.update({ where: { id: old.id }, data: { createdAt: new Date("2027-03-01T00:00:00Z") } });
+    const fresh = await createDemoUser(NOW, { maxGuests: 1 });
+    expect(fresh.id).not.toBe(old.id);
+    expect(await prisma.user.findUnique({ where: { id: old.id } })).toBeNull();
   }, 20_000);
 
   it("purges only guests older than 24 hours, with all their data", async () => {
-    const old = await createDemoUser(NOW);
-    const fresh = await createDemoUser(NOW);
+    const old = await guest();
+    const fresh = await guest();
     const real = await upsertUser({ email: "real@x.com" });
     await createAccount(real.id, { name: "Mine", type: "BANK", openingBalance: 100 });
     await prisma.user.update({ where: { id: old.id }, data: { createdAt: new Date("2027-03-11T05:59:00Z") } });
@@ -96,7 +111,7 @@ describe("demo mode", () => {
   }, 20_000);
 
   it("a guest can never become a real account", async () => {
-    const g = await createDemoUser(NOW);
+    const g = await guest();
     await expect(
       registerUser({ email: g.email, password: "correct horse", allowlist: g.email }),
     ).rejects.toThrow("EMAIL_TAKEN");
@@ -105,7 +120,7 @@ describe("demo mode", () => {
   }, 20_000);
 
   it("getUserStatus tells guests from members and knows about deleted users", async () => {
-    const g = await createDemoUser(NOW);
+    const g = await guest();
     const m = await upsertUser({ email: "real@x.com" });
     expect(await getUserStatus(g.id)).toMatchObject({ isGuest: true });
     expect(await getUserStatus(m.id)).toMatchObject({ isGuest: false });

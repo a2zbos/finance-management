@@ -10,7 +10,7 @@ import { day } from "./shared";
 import { recordConsent } from "./users";
 
 export const MAX_GUESTS = 50;
-const GUEST_LIFETIME_MS = 24 * 60 * 60 * 1000;
+export const GUEST_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
 const SALARY = 8_500_000; // paise, ₹85,000
 const MONTHLY_SPLIT: Record<string, number> = {
@@ -69,6 +69,7 @@ function nextOnDay(today: string, dayOfMonth: number): string {
 export async function createDemoUser(now: Date, opts: { maxGuests?: number } = {}) {
   const maxGuests = opts.maxGuests ?? MAX_GUESTS;
   const today = istDate(now);
+  await purgeExpiredDemoUsers(now); // free the slots of expired guests without waiting for the daily cron
 
   const guest = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(7001)`; // so concurrent sign-ups can't pass the cap together
