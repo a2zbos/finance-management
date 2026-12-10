@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetDb } from "../../test/reset-db";
 import { upsertUser } from "./users";
-import { createAccount, deleteAccount, listAccounts, renameAccount } from "./accounts";
+import { createAccount, deleteAccount, listAccounts, updateAccount } from "./accounts";
 
 describe("accounts", () => {
   let a: string, b: string;
@@ -11,11 +11,11 @@ describe("accounts", () => {
     b = (await upsertUser({ email: "b@x.com" })).id;
   });
 
-  it("creates, lists, renames and deletes with opening balance in paise", async () => {
+  it("creates, lists, edits and deletes with opening balance in paise", async () => {
     const acc = await createAccount(a, { name: "HDFC", type: "BANK", openingBalance: 150000 });
     expect((await listAccounts(a)).map((x) => [x.name, x.type, x.openingBalance])).toEqual([["HDFC", "BANK", 150000]]);
-    await renameAccount(a, acc.id, "HDFC Savings");
-    expect((await listAccounts(a))[0].name).toBe("HDFC Savings");
+    await updateAccount(a, acc.id, { name: "HDFC Savings", type: "CARD", openingBalance: -5000 });
+    expect((await listAccounts(a)).map((x) => [x.name, x.type, x.openingBalance])).toEqual([["HDFC Savings", "CARD", -5000]]);
     await deleteAccount(a, acc.id);
     expect(await listAccounts(a)).toEqual([]);
   });
@@ -26,10 +26,10 @@ describe("accounts", () => {
     await expect(createAccount(a, { name: "X", type: "CASH", openingBalance: 1.5 })).rejects.toThrow();
   });
 
-  it("isolates users: B cannot see, rename or delete A's account", async () => {
+  it("isolates users: B cannot see, edit or delete A's account", async () => {
     const acc = await createAccount(a, { name: "HDFC", type: "BANK", openingBalance: 100 });
     expect(await listAccounts(b)).toEqual([]);
-    await expect(renameAccount(b, acc.id, "Hacked")).rejects.toThrow("NOT_FOUND");
+    await expect(updateAccount(b, acc.id, { name: "Hacked", type: "BANK", openingBalance: 0 })).rejects.toThrow("NOT_FOUND");
     await expect(deleteAccount(b, acc.id)).rejects.toThrow("NOT_FOUND");
     expect((await listAccounts(a))[0].name).toBe("HDFC");
   });

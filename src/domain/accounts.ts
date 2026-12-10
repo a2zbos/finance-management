@@ -6,8 +6,6 @@ const AccountInput = z.object({
   type: z.enum(["BANK", "CASH", "CARD"]),
   openingBalance: z.number().int().min(-2_147_483_648).max(2_147_483_647), // paise (DB INTEGER); a card may start negative
 });
-const Name = AccountInput.shape.name;
-
 export type AccountInputType = z.input<typeof AccountInput>;
 
 export function listAccounts(userId: string) {
@@ -18,9 +16,9 @@ export async function createAccount(userId: string, input: AccountInputType) {
   return prisma.account.create({ data: { ...AccountInput.parse(input), userId } });
 }
 
-/** Throws NOT_FOUND if the account isn't this user's. */
-export async function renameAccount(userId: string, id: string, name: string) {
-  const r = await prisma.account.updateMany({ where: { id, userId }, data: { name: Name.parse(name) } });
+/** Edits name, type and opening balance. Throws NOT_FOUND if the account isn't this user's. */
+export async function updateAccount(userId: string, id: string, input: AccountInputType) {
+  const r = await prisma.account.updateMany({ where: { id, userId }, data: AccountInput.parse(input) });
   if (r.count === 0) throw new Error("NOT_FOUND");
 }
 

@@ -1,25 +1,38 @@
 import { revalidatePath } from "next/cache";
-import { createAccount, deleteAccount, listAccounts, renameAccount } from "@/domain/accounts";
-import { formatRupees, rupeesToPaise } from "@/lib/money";
+import { createAccount, deleteAccount, listAccounts, updateAccount } from "@/domain/accounts";
+import { rupeesToPaise } from "@/lib/money";
 import { requireUser } from "@/lib/session";
+
+type AccountType = "BANK" | "CASH" | "CARD";
+
+function TypeSelect({ defaultValue }: { defaultValue?: AccountType }) {
+  return (
+    <select name="type" defaultValue={defaultValue} className="border px-2 py-1" aria-label="Type">
+      <option value="BANK">Bank</option>
+      <option value="CASH">Cash</option>
+      <option value="CARD">Credit card</option>
+    </select>
+  );
+}
 
 export default async function AccountsPage() {
   const userId = await requireUser();
   const accounts = await listAccounts(userId);
 
+  const fields = (fd: FormData) => ({
+    name: String(fd.get("name")),
+    type: String(fd.get("type")) as AccountType,
+    openingBalance: rupeesToPaise(String(fd.get("opening") || "0")),
+  });
+
   async function add(fd: FormData) {
     "use server";
-    const uid = await requireUser();
-    await createAccount(uid, {
-      name: String(fd.get("name")),
-      type: String(fd.get("type")) as "BANK" | "CASH" | "CARD",
-      openingBalance: rupeesToPaise(String(fd.get("opening") || "0")),
-    });
+    await createAccount(await requireUser(), fields(fd));
     revalidatePath("/accounts");
   }
-  async function rename(fd: FormData) {
+  async function edit(fd: FormData) {
     "use server";
-    await renameAccount(await requireUser(), String(fd.get("id")), String(fd.get("name")));
+    await updateAccount(await requireUser(), String(fd.get("id")), fields(fd));
     revalidatePath("/accounts");
   }
   async function remove(fd: FormData) {
@@ -34,14 +47,19 @@ export default async function AccountsPage() {
       <ul className="mt-4 space-y-2">
         {accounts.map((a) => (
           <li key={a.id} className="flex items-center gap-2">
-            <form action={rename} className="flex gap-2">
+            <form action={edit} className="flex gap-2">
               <input type="hidden" name="id" value={a.id} />
               <input name="name" defaultValue={a.name} className="border px-2 py-1" aria-label="Account name" />
-              <button className="text-sm underline">Rename</button>
+              <TypeSelect defaultValue={a.type} />
+              <input
+                name="opening"
+                defaultValue={(a.openingBalance / 100).toFixed(2)}
+                inputMode="decimal"
+                className="border px-2 py-1"
+                aria-label="Opening balance ₹"
+              />
+              <button className="text-sm underline">Save</button>
             </form>
-            <span className="text-sm text-stone-600">
-              {a.type} · {formatRupees(a.openingBalance)}
-            </span>
             <form action={remove}>
               <input type="hidden" name="id" value={a.id} />
               <button className="text-sm text-red-700 underline">Delete</button>
@@ -51,11 +69,7 @@ export default async function AccountsPage() {
       </ul>
       <form action={add} className="mt-6 flex flex-wrap gap-2">
         <input name="name" required placeholder="Name" className="border px-2 py-1" />
-        <select name="type" className="border px-2 py-1">
-          <option value="BANK">Bank</option>
-          <option value="CASH">Cash</option>
-          <option value="CARD">Credit card</option>
-        </select>
+        <TypeSelect />
         <input name="opening" placeholder="Opening balance ₹" inputMode="decimal" className="border px-2 py-1" />
         <button className="border px-3 py-1">Add account</button>
       </form>
