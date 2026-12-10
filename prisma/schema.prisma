@@ -1,0 +1,28 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  isGuest   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  consents Consent[]
+}
+
+model Consent {
+  id            String   @id @default(cuid())
+  userId        String
+  policyVersion String
+  acceptedAt    DateTime
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, policyVersion])
+}
