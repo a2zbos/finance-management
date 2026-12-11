@@ -24,7 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             Demo account: your data will be deleted 24 hours after it was created.
           </div>
         )}
-        {id && <Nav />}
+        {status && <Nav />}
         <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
       </body>
     </html>
