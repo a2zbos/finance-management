@@ -76,6 +76,13 @@ describe("exportData", () => {
     expect(strFromU8(files["user.csv"])).not.toContain("passwordHash");
   });
 
+  it("exports saved import mappings and imported-row fingerprints", async () => {
+    const u = await populatedUser("a@x.com");
+    const files = unzipSync(await exportData(u.id));
+    expect(strFromU8(files["import-mapping.csv"])).toContain("HDFC");
+    expect(strFromU8(files["imported-row.csv"]).trim().split("\n")).toHaveLength(2);
+  });
+
   it("exports date-only columns as plain dates", async () => {
     const u = await populatedUser("a@x.com");
     const csv = strFromU8(unzipSync(await exportData(u.id))["income.csv"]);

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { commitImport, csvHeaders, previewImport, type PreviewRow } from "@/domain/csvImport";
+import { rupeesToPaise } from "@/lib/money";
 import { requireUser } from "@/lib/session";
 
 export type ImportState =
@@ -21,6 +22,7 @@ export async function previewAction(_prev: ImportState, fd: FormData): Promise<I
   const csv = file instanceof File && file.size ? await file.text() : s(fd, "csv");
   if (!bank || !csv) return { stage: "upload", error: "Enter a bank name and choose a CSV file." };
   if (csv.length > MAX_BYTES) return { stage: "upload", error: "File is too large (1 MB max)." };
+  if (fd.get("remap") && !fd.get("dateCol")) return { stage: "map", bank, csv, headers: csvHeaders(csv) };
   const mapping = fd.get("dateCol")
     ? { bank, dateCol: s(fd, "dateCol"), descCol: s(fd, "descCol"), debitCol: s(fd, "debitCol"), creditCol: s(fd, "creditCol") }
     : undefined;
@@ -34,13 +36,13 @@ export async function previewAction(_prev: ImportState, fd: FormData): Promise<I
   }
 }
 
-/** Saves the rows the user kept. Form: rows (JSON of preview rows), then keep-i, acc-i, env-i per row. */
+/** Saves the rows the user kept. Form: rows (JSON of preview rows), then keep-i, date-i, amt-i, kind-i, desc-i, acc-i, env-i per row. */
 export async function commitAction(_prev: ImportState, fd: FormData): Promise<ImportState> {
   const userId = await requireUser();
   const rows = JSON.parse(s(fd, "rows")) as PreviewRow[];
   const keep = rows.flatMap((r, i) =>
     fd.get(`keep-${i}`)
-      ? [{ date: r.date, description: r.description, amount: r.amount, kind: r.kind, fingerprint: r.fingerprint, accountId: s(fd, `acc-${i}`), envelopeId: s(fd, `env-${i}`) || undefined }]
+      ? [{ date: s(fd, `date-${i}`), description: s(fd, `desc-${i}`), amount: rupeesToPaise(s(fd, `amt-${i}`)), kind: s(fd, `kind-${i}`) as PreviewRow["kind"], fingerprint: r.fingerprint, accountId: s(fd, `acc-${i}`), envelopeId: s(fd, `env-${i}`) || undefined }]
       : [],
   );
   const { saved } = await commitImport(userId, { rows: keep });

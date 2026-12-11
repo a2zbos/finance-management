@@ -104,7 +104,7 @@ export async function previewImport(userId: string, input: { bank: string; csv: 
   const rows: PreviewRow[] = body.map((r, index) => {
     const description = (r[ni] ?? "").trim();
     const date = parseDate(r[di] ?? "");
-    const cellPaise = (s: string | undefined) => (s?.trim() ? rupeesToPaise(s) : 0);
+    const cellPaise = (s: string | undefined) => (s?.trim() ? rupeesToPaise(s.trim().replace(/^-/, "")) : 0);
     let debit = 0, credit = 0, error: string | undefined;
     try {
       debit = cellPaise(r[bi]);

@@ -59,6 +59,13 @@ describe("csv import", () => {
     expect(p.rows.map((r) => !!r.error)).toEqual([true, true, true]);
   });
 
+  it("accepts signed amounts such as -450.00", async () => {
+    await saveMapping(u, MAP);
+    const p = await previewImport(u, { bank: "HDFC", csv: "Date,Narration,Debit,Credit\n05/12/2026,TEA,-450.00,\n" });
+    expect(p.rows[0]).toMatchObject({ amount: 45000, kind: "expense" });
+    expect(p.rows[0].error).toBeUndefined();
+  });
+
   it("commit saves debits as expenses and credits as income; nothing is saved by preview", async () => {
     await saveMapping(u, MAP);
     await previewImport(u, { bank: "HDFC", csv: CSV });

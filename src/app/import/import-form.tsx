@@ -36,17 +36,19 @@ export function ImportForm({ accounts, envelopes }: { accounts: Opt[]; envelopes
               ) : (
                 <>
                   <input type="checkbox" name={`keep-${i}`} defaultChecked aria-label="Import this row" />
-                  <span>{r.date}</span>
-                  <span className="max-w-xs truncate">{r.description}</span>
-                  <span>{r.kind === "income" ? "+" : "−"}{formatRupees(r.amount)}</span>
+                  <input type="date" name={`date-${i}`} defaultValue={r.date} required className={box} aria-label="Date" />
+                  <input name={`desc-${i}`} defaultValue={r.description} className={box} aria-label="Description" />
+                  <input name={`amt-${i}`} defaultValue={(r.amount / 100).toFixed(2)} inputMode="decimal" required className={`w-28 ${box}`} aria-label="Amount ₹" />
+                  <select name={`kind-${i}`} defaultValue={r.kind} className={box} aria-label="Type">
+                    <option value="expense">Expense</option>
+                    <option value="income">Income</option>
+                  </select>
                   <select name={`acc-${i}`} className={box} aria-label="Account">
                     {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </select>
-                  {r.kind === "expense" && (
-                    <select name={`env-${i}`} className={box} aria-label="Envelope">
-                      {envelopes.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-                    </select>
-                  )}
+                  <select name={`env-${i}`} className={box} aria-label="Envelope (for expenses)">
+                    {envelopes.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+                  </select>
                 </>
               )}
             </li>
@@ -80,6 +82,7 @@ export function ImportForm({ accounts, envelopes }: { accounts: Opt[]; envelopes
     <form action={preview} className="mt-4 flex flex-wrap items-center gap-2">
       <input name="bank" required placeholder="Bank name (e.g. HDFC)" className={box} />
       <input name="file" type="file" accept=".csv,text/csv" required aria-label="Statement CSV" />
+      <label className="text-sm"><input type="checkbox" name="remap" /> Change this bank&apos;s column mapping</label>
       <button disabled={previewing} className="border px-3 py-1">Upload</button>
       {state.stage === "upload" && state.error && <p className="w-full text-red-700">{state.error}</p>}
     </form>
