@@ -18,7 +18,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const status = id ? await getUserStatus(id) : null;
   return (
     <html lang="en">
-      <body className="min-h-screen bg-paper text-ink antialiased">
+      <body className="min-h-screen antialiased">
         {status?.isGuest && (
           <div role="status" data-testid="demo-banner" className="bg-sun px-4 py-2 text-center text-sm font-semibold text-ink">
             Demo account: your data will be deleted 24 hours after it was created.
