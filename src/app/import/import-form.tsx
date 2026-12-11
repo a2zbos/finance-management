@@ -21,7 +21,7 @@ export function ImportForm({ accounts, envelopes }: { accounts: Opt[]; envelopes
   if (state.stage === "preview") {
     const importable = state.rows.filter((r) => !r.error && !r.duplicate).length;
     return (
-      <form action={commit} className="mt-4">
+      <form key="preview" action={commit} className="mt-4">
         <input type="hidden" name="rows" value={JSON.stringify(state.rows)} />
         <p className="text-sm text-stone-600">
           {importable} to import, {state.rows.filter((r) => r.duplicate).length} already imported (skipped), {state.rows.filter((r) => r.error).length} unreadable. Nothing is saved until you confirm.
@@ -59,7 +59,7 @@ export function ImportForm({ accounts, envelopes }: { accounts: Opt[]; envelopes
 
   if (state.stage === "map")
     return (
-      <form action={preview} className="mt-4 space-y-2">
+      <form key="map" action={preview} className="mt-4 space-y-2">
         <input type="hidden" name="bank" value={state.bank} />
         <input type="hidden" name="csv" value={state.csv} />
         <p>Match the columns for “{state.bank}”. This is remembered for next time.</p>
@@ -77,7 +77,7 @@ export function ImportForm({ accounts, envelopes }: { accounts: Opt[]; envelopes
     );
 
   return (
-    <form action={preview} className="mt-4 flex flex-wrap items-center gap-2">
+    <form key="upload" action={preview} className="mt-4 flex flex-wrap items-center gap-2">
       <input name="bank" required placeholder="Bank name (e.g. HDFC)" className={box} />
       <input name="file" type="file" accept=".csv,text/csv" required aria-label="Statement CSV" />
       <label className="text-sm"><input type="checkbox" name="remap" /> Change this bank&apos;s column mapping</label>
@@ -96,7 +96,7 @@ function EnvelopePick({ name, initial, description, envelopes }: { name: string;
   const changed = value !== initial && !saved;
   return (
     <>
-      <select name={name} value={value} onChange={(e) => { setValue(e.target.value); setSaved(false); }} className={box} aria-label="Envelope (for expenses)">
+      <select name={name} defaultValue={initial} onChange={(e) => { setValue(e.target.value); setSaved(false); }} className={box} aria-label="Envelope (for expenses)">
         {envelopes.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
       </select>
       {changed && (
