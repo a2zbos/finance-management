@@ -4,6 +4,8 @@ import { prisma } from "@/lib/db";
 const Month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const TOP_EXPENSES = 5;
 
+export const isMonth = (s: string) => Month.safeParse(s).success;
+
 const monthStart = (m: string) => new Date(`${m}-01T00:00:00Z`);
 const shift = (m: string, by: number) => {
   const d = monthStart(m);
@@ -20,7 +22,8 @@ const shift = (m: string, by: number) => {
 export async function monthlyInsights(userId: string, monthInput: string) {
   const month = Month.parse(monthInput);
   const previousMonth = shift(month, -1);
-  const [from, to, prevFrom] = [monthStart(month), monthStart(shift(month, 1)), monthStart(previousMonth)];
+  const nextMonth = shift(month, 1);
+  const [from, to, prevFrom] = [monthStart(month), monthStart(nextMonth), monthStart(previousMonth)];
   const inMonth = { gte: from, lt: to };
   const upToEnd = { lt: to }; // dates are @db.Date, so "before the 1st of next month"
 
@@ -60,6 +63,7 @@ export async function monthlyInsights(userId: string, monthInput: string) {
   return {
     month,
     previousMonth,
+    nextMonth,
     perEnvelope,
     topExpenses: top.map((e) => ({
       id: e.id,

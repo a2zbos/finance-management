@@ -1,22 +1,17 @@
-import { monthlyInsights } from "@/domain/insights";
+import { isMonth, monthlyInsights } from "@/domain/insights";
 import { istDate } from "@/lib/dates";
 import { formatRupees } from "@/lib/money";
 import { requireUser } from "@/lib/session";
 
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const label = (m: string) =>
   new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${m}-01T00:00:00Z`));
-const next = (m: string) => {
-  const [y, mo] = m.split("-").map(Number);
-  return new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 7);
-};
 const pct = (p: number | null) => (p === null ? "—" : `${p > 0 ? "+" : ""}${Math.round(p * 100)}%`);
 
 export default async function InsightsPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const userId = await requireUser();
   const current = istDate(new Date()).slice(0, 7);
   const asked = (await searchParams).month;
-  const month = asked && MONTH.test(asked) ? asked : current;
+  const month = asked && isMonth(asked) ? asked : current;
   const r = await monthlyInsights(userId, month);
 
   return (
@@ -24,7 +19,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
       <h1 className="text-2xl font-semibold">Insights: {label(month)}</h1>
       <p className="mt-2 space-x-4 text-sm">
         <a className="underline" href={`/insights?month=${r.previousMonth}`}>← {label(r.previousMonth)}</a>
-        {month < current && <a className="underline" href={`/insights?month=${next(month)}`}>{label(next(month))} →</a>}
+        {month < current && <a className="underline" href={`/insights?month=${r.nextMonth}`}>{label(r.nextMonth)} →</a>}
       </p>
 
       <p className="mt-4">
