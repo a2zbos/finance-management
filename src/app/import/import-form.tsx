@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { formatRupees } from "@/lib/money";
-import { commitAction, previewAction, type ImportState } from "./actions";
+import { commitAction, createRuleAction, previewAction, type ImportState } from "./actions";
 
 type Opt = { id: string; name: string };
 const box = "border px-2 py-1";
@@ -46,9 +46,7 @@ export function ImportForm({ accounts, envelopes }: { accounts: Opt[]; envelopes
                   <select name={`acc-${i}`} className={box} aria-label="Account">
                     {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </select>
-                  <select name={`env-${i}`} className={box} aria-label="Envelope (for expenses)">
-                    {envelopes.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-                  </select>
+                  <EnvelopePick name={`env-${i}`} initial={r.envelopeId ?? envelopes[0]?.id} description={r.description} envelopes={envelopes} />
                 </>
               )}
             </li>
@@ -86,5 +84,30 @@ export function ImportForm({ accounts, envelopes }: { accounts: Opt[]; envelopes
       <button disabled={previewing} className="border px-3 py-1">Upload</button>
       {state.stage === "upload" && state.error && <p className="w-full text-red-700">{state.error}</p>}
     </form>
+  );
+}
+
+/** Envelope select for one row. Changing it offers to remember the choice as a rule. */
+function EnvelopePick({ name, initial, description, envelopes }: { name: string; initial?: string; description: string; envelopes: Opt[] }) {
+  const [value, setValue] = useState(initial);
+  const [text, setText] = useState(description);
+  const [saved, setSaved] = useState(false);
+  const changed = value !== initial && !saved;
+  return (
+    <>
+      <select name={name} value={value} onChange={(e) => { setValue(e.target.value); setSaved(false); }} className={box} aria-label="Envelope (for expenses)">
+        {envelopes.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+      </select>
+      {changed && (
+        <span className="flex items-center gap-1 text-xs">
+          Always use this when it contains
+          <input value={text} onChange={(e) => setText(e.target.value)} className={box} aria-label="Rule text" />
+          <button type="button" className="underline" onClick={async () => setSaved((await createRuleAction(text, value!)).ok)}>
+            Create rule
+          </button>
+        </span>
+      )}
+      {saved && <span className="text-xs text-green-700">Rule saved</span>}
+    </>
   );
 }

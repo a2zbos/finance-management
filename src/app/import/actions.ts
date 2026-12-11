@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { commitImport, csvHeaders, previewImport, type PreviewRow } from "@/domain/csvImport";
+import { createRule } from "@/domain/rules";
 import { rupeesToPaise } from "@/lib/money";
 import { requireUser } from "@/lib/session";
 
@@ -48,4 +49,16 @@ export async function commitAction(_prev: ImportState, fd: FormData): Promise<Im
   const { saved } = await commitImport(userId, { rows: keep });
   revalidatePath("/expenses");
   return { stage: "done", saved };
+}
+
+/** "Always categorise descriptions containing `text` as this envelope", offered after a row is re-categorised. */
+export async function createRuleAction(text: string, envelopeId: string): Promise<{ ok: boolean }> {
+  const userId = await requireUser();
+  try {
+    await createRule(userId, { text, envelopeId });
+    revalidatePath("/rules");
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
 }

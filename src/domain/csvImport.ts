@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { rupeesToPaise } from "@/lib/money";
+import { listRules, suggestEnvelope } from "./rules";
 import { IstDate, Paise, day, requireOwned } from "./shared";
 
 const Mapping = z.object({
@@ -21,6 +22,7 @@ export type PreviewRow = {
   kind: "expense" | "income";
   fingerprint: string;
   duplicate: boolean;
+  envelopeId?: string; // suggested by the first matching rule
   error?: string;
 };
 
@@ -100,6 +102,7 @@ export async function previewImport(userId: string, input: { bank: string; csv: 
   if ([di, ni, bi, ci].includes(-1)) throw new Error("BAD_MAPPING");
   if (given) await saveMapping(userId, given); // only a mapping that fits the file is remembered
 
+  const rules = await listRules(userId);
   const seen = new Map<string, number>();
   const rows: PreviewRow[] = body.map((r, index) => {
     const description = (r[ni] ?? "").trim();
@@ -121,7 +124,8 @@ export async function previewImport(userId: string, input: { bank: string; csv: 
     const n = seen.get(key) ?? 0;
     seen.set(key, n + 1);
     const fingerprint = error ? "" : hash(date!, kind === "income" ? amount : -amount, description, n);
-    return { index, date: date ?? "", description, amount, kind, fingerprint, duplicate: false, error };
+    const envelopeId = kind === "expense" && !error ? suggestEnvelope(rules, description) : undefined;
+    return { index, date: date ?? "", description, amount, kind, fingerprint, duplicate: false, envelopeId, error };
   });
 
   const existing = await prisma.importedRow.findMany({

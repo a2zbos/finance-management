@@ -29,6 +29,7 @@ model User {
   bills          Bill[]
   importMappings ImportMapping[]
   importedRows   ImportedRow[]
+  rules          Rule[]
 }
 
 model Consent {
@@ -76,6 +77,7 @@ model Envelope {
   movesIn       Move[]         @relation("MoveTo")
   templateLines TemplateLine[]
   bills         Bill[]
+  rules         Rule[]
 
   @@unique([userId, name])
 }
@@ -226,4 +228,17 @@ model ImportedRow {
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, fingerprint])
+}
+
+// "description contains text" -> envelope. Lowest priority number is tried first.
+model Rule {
+  id         String   @id @default(cuid())
+  userId     String
+  text       String
+  envelopeId String
+  priority   Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  envelope   Envelope @relation(fields: [envelopeId], references: [id], onDelete: Cascade)
+
+  @@index([userId, priority])
 }
