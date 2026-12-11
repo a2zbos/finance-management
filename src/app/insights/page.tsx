@@ -17,6 +17,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <h1 className="text-2xl font-semibold">Insights: {label(month)}</h1>
+      {asked && !isMonth(asked) && <p className="mt-2 text-sm text-red-700">&ldquo;{asked}&rdquo; isn&apos;t a month (use YYYY-MM), so this month is shown.</p>}
       <p className="mt-2 space-x-4 text-sm">
         <a className="underline" href={`/insights?month=${r.previousMonth}`}>← {label(r.previousMonth)}</a>
         {month < current && <a className="underline" href={`/insights?month=${r.nextMonth}`}>{label(r.nextMonth)} →</a>}

@@ -38,13 +38,14 @@ export async function monthlyInsights(userId: string, monthInput: string) {
     prisma.move.groupBy({ by: ["toEnvelopeId"], where: { userId, date: upToEnd }, _sum: { amount: true } }),
     prisma.move.groupBy({ by: ["fromEnvelopeId"], where: { userId, date: upToEnd }, _sum: { amount: true } }),
   ]);
-  const sum = <K extends string>(rows: ({ _sum: { amount: number | null } } & Record<K, string | null>)[], key: K, id: string) =>
+  /** The summed amount for one envelope id in a groupBy result (0 if it has no rows). */
+  const amountFor = <K extends string>(rows: ({ _sum: { amount: number | null } } & Record<K, string | null>)[], key: K, id: string) =>
     rows.find((r) => r[key] === id)?._sum.amount ?? 0;
 
   const perEnvelope = envelopes
     .map((e) => {
-      const now = sum(spent, "envelopeId", e.id);
-      const before = sum(prevSpent, "envelopeId", e.id);
+      const now = amountFor(spent, "envelopeId", e.id);
+      const before = amountFor(prevSpent, "envelopeId", e.id);
       return { envelopeId: e.id, name: e.name, spent: now, previous: before, change: now - before, changePct: before > 0 ? (now - before) / before : null };
     })
     .filter((e) => e.spent > 0 || e.previous > 0)
@@ -54,7 +55,7 @@ export async function monthlyInsights(userId: string, monthInput: string) {
     .map((e) => ({
       envelopeId: e.id,
       name: e.name,
-      balance: sum(allocated, "envelopeId", e.id) + sum(movedIn, "toEnvelopeId", e.id) - sum(movedOut, "fromEnvelopeId", e.id) - sum(allSpent, "envelopeId", e.id),
+      balance: amountFor(allocated, "envelopeId", e.id) + amountFor(movedIn, "toEnvelopeId", e.id) - amountFor(movedOut, "fromEnvelopeId", e.id) - amountFor(allSpent, "envelopeId", e.id),
     }))
     .filter((e) => e.balance < 0);
 
