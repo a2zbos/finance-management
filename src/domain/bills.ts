@@ -56,6 +56,7 @@ export async function createBill(userId: string, input: BillInputType, today: st
       startDate: day(d.startDate),
       endDate: d.endDate ? day(d.endDate) : null,
       activeFrom: day(later(d.startDate, IstDate.parse(today))),
+      lastReviewedOn: day(IstDate.parse(today)), // starts the 90-day subscription review clock
     },
   });
 }

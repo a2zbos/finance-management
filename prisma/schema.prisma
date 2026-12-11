@@ -198,6 +198,8 @@ model Bill {
   remindDaysBefore Int       @default(3)
   paused           Boolean   @default(false)
   snoozedUntil     DateTime? @db.Date // hidden from reminders until this date
+  isSubscription   Boolean   @default(false) // counts as a subscription even outside the Subscriptions envelope
+  lastReviewedOn   DateTime? @db.Date // IST date of the last "Still using this?" answer
   createdAt        DateTime  @default(now())
   user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   envelope         Envelope  @relation(fields: [envelopeId], references: [id], onDelete: NoAction)

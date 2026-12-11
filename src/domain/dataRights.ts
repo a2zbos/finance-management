@@ -27,7 +27,7 @@ const OWNED_TABLES: Record<string, Table> = {
   bill: { columns: cols(Prisma.BillScalarFieldEnum), load: (userId) => prisma.bill.findMany({ where: { userId } }) },
 };
 
-const DATE_ONLY = new Set(["date", "reminderShownOn", "startDate", "activeFrom", "endDate", "snoozedUntil", "targetDate"]);
+const DATE_ONLY = new Set(["date", "reminderShownOn", "startDate", "activeFrom", "endDate", "snoozedUntil", "targetDate", "lastReviewedOn"]);
 
 function cell(key: string, v: unknown): string {
   if (v === null || v === undefined) return "";

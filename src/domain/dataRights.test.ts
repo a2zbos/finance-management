@@ -87,6 +87,15 @@ describe("exportData", () => {
     expect(strFromU8(files["imported-row.csv"]).trim().split("\n")).toHaveLength(2);
   });
 
+  it("exports bills with subscription flag and last-reviewed date as a plain date", async () => {
+    const u = await populatedUser("a@x.com");
+    const csv = strFromU8(unzipSync(await exportData(u.id))["bill.csv"]);
+    expect(csv.split("\n")[0]).toContain("isSubscription");
+    expect(csv).toContain("lastReviewedOn");
+    expect(csv).toContain(",2026-12-01,"); // lastReviewedOn = the day the bill was created, no time part
+    expect(csv).not.toContain("2026-12-01T");
+  });
+
   it("exports savings goals with a plain target date", async () => {
     const u = await populatedUser("a@x.com");
     const csv = strFromU8(unzipSync(await exportData(u.id))["goal.csv"]);
