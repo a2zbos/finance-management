@@ -28,7 +28,7 @@ export function ImportForm({ accounts, envelopes }: { accounts: Opt[]; envelopes
         </p>
         <ul className="mt-2 space-y-2">
           {state.rows.map((r, i) => (
-            <li key={i} className="flex flex-wrap items-center gap-2 text-sm">
+            <li key={r.fingerprint || i} className="flex flex-wrap items-center gap-2 text-sm">
               {r.error || r.duplicate ? (
                 <span className={r.error ? "text-red-700" : "text-stone-500"}>
                   {r.date} {r.description} {r.amount ? formatRupees(r.amount) : ""} — {r.error ?? "already imported, skipped"}
@@ -92,6 +92,7 @@ function EnvelopePick({ name, initial, description, envelopes }: { name: string;
   const [value, setValue] = useState(initial);
   const [text, setText] = useState(description);
   const [saved, setSaved] = useState(false);
+  const [failed, setFailed] = useState(false);
   const changed = value !== initial && !saved;
   return (
     <>
@@ -102,12 +103,17 @@ function EnvelopePick({ name, initial, description, envelopes }: { name: string;
         <span className="flex items-center gap-1 text-xs">
           Always use this when it contains
           <input value={text} onChange={(e) => setText(e.target.value)} className={box} aria-label="Rule text" />
-          <button type="button" className="underline" onClick={async () => setSaved((await createRuleAction(text, value!)).ok)}>
+          <button type="button" className="underline" onClick={async () => {
+              const ok = (await createRuleAction(text, value!)).ok;
+              setSaved(ok);
+              setFailed(!ok);
+            }}>
             Create rule
           </button>
         </span>
       )}
       {saved && <span className="text-xs text-green-700">Rule saved</span>}
+      {failed && <span className="text-xs text-red-700">Couldn&apos;t save the rule (text can&apos;t be empty)</span>}
     </>
   );
 }
