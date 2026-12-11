@@ -10,6 +10,7 @@ import { createBill, markBillPaid } from "./bills";
 import { deleteAccount, exportData } from "./dataRights";
 import { ensureStarterEnvelopes, listEnvelopes } from "./envelopes";
 import { commitImport, previewImport, saveMapping } from "./csvImport";
+import { setGoal } from "./goals";
 import { createRule } from "./rules";
 import { recordExpense, recordTransfer } from "./spending";
 import { recordConsent, upsertUser } from "./users";
@@ -31,6 +32,7 @@ async function populatedUser(email: string) {
   await recordTransfer(u.id, { fromAccountId: bank.id, toAccountId: card.id, amount: 10_000, date: "2026-12-04" });
   const bill = await createBill(u.id, { name: "Rent", amount: 2_000_000, envelopeId: rent.id, accountId: bank.id, frequency: "MONTHLY", startDate: "2026-12-05" }, "2026-12-01");
   await markBillPaid(u.id, { billId: bill.id, occurrence: 0, paidOn: "2026-12-05", amount: 2_000_000 });
+  await setGoal(u.id, { envelopeId: food.id, targetAmount: 1_000_000, targetDate: "2027-06-30" });
   await createRule(u.id, { text: "tea", envelopeId: food.id });
   await saveMapping(u.id, { bank: "HDFC", dateCol: "Date", descCol: "Narration", debitCol: "Debit", creditCol: "Credit" });
   const p = await previewImport(u.id, { bank: "HDFC", csv: "Date,Narration,Debit,Credit\n05/12/2026,TEA,10,\n" });
@@ -83,6 +85,13 @@ describe("exportData", () => {
     const files = unzipSync(await exportData(u.id));
     expect(strFromU8(files["import-mapping.csv"])).toContain("HDFC");
     expect(strFromU8(files["imported-row.csv"]).trim().split("\n")).toHaveLength(2);
+  });
+
+  it("exports savings goals with a plain target date", async () => {
+    const u = await populatedUser("a@x.com");
+    const csv = strFromU8(unzipSync(await exportData(u.id))["goal.csv"]);
+    expect(csv).toContain("2027-06-30");
+    expect(csv).not.toContain("2027-06-30T");
   });
 
   it("exports categorisation rules", async () => {

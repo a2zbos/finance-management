@@ -30,6 +30,7 @@ model User {
   importMappings ImportMapping[]
   importedRows   ImportedRow[]
   rules          Rule[]
+  goals          Goal[]
 }
 
 model Consent {
@@ -78,6 +79,7 @@ model Envelope {
   templateLines TemplateLine[]
   bills         Bill[]
   rules         Rule[]
+  goal          Goal?
 
   @@unique([userId, name])
 }
@@ -241,4 +243,17 @@ model Rule {
   envelope   Envelope @relation(fields: [envelopeId], references: [id], onDelete: Cascade)
 
   @@index([userId, priority])
+}
+
+// A savings target on an envelope: reach `targetAmount` by `targetDate`.
+model Goal {
+  id           String   @id @default(cuid())
+  userId       String
+  envelopeId   String   @unique
+  targetAmount Int // paise, > 0
+  targetDate   DateTime @db.Date // IST calendar date
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  envelope     Envelope @relation(fields: [envelopeId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

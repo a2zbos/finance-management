@@ -23,10 +23,11 @@ const OWNED_TABLES: Record<string, Table> = {
   "import-mapping": { columns: cols(Prisma.ImportMappingScalarFieldEnum), load: (userId) => prisma.importMapping.findMany({ where: { userId } }) },
   "imported-row": { columns: cols(Prisma.ImportedRowScalarFieldEnum), load: (userId) => prisma.importedRow.findMany({ where: { userId } }) },
   rule: { columns: cols(Prisma.RuleScalarFieldEnum), load: (userId) => prisma.rule.findMany({ where: { userId } }) },
+  goal: { columns: cols(Prisma.GoalScalarFieldEnum), load: (userId) => prisma.goal.findMany({ where: { userId } }) },
   bill: { columns: cols(Prisma.BillScalarFieldEnum), load: (userId) => prisma.bill.findMany({ where: { userId } }) },
 };
 
-const DATE_ONLY = new Set(["date", "reminderShownOn", "startDate", "activeFrom", "endDate", "snoozedUntil"]);
+const DATE_ONLY = new Set(["date", "reminderShownOn", "startDate", "activeFrom", "endDate", "snoozedUntil", "targetDate"]);
 
 function cell(key: string, v: unknown): string {
   if (v === null || v === undefined) return "";
