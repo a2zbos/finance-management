@@ -91,13 +91,14 @@ export async function getMapping(userId: string, bank: string) {
  * A row already imported is `duplicate`. The same row appearing twice in one file gets distinct fingerprints.
  */
 export async function previewImport(userId: string, input: { bank: string; csv: string; mapping?: MappingInput }) {
-  if (input.mapping) await saveMapping(userId, { ...input.mapping, bank: input.bank });
-  const m = await getMapping(userId, input.bank);
+  const given = input.mapping ? Mapping.parse({ ...input.mapping, bank: input.bank }) : null;
+  const m = given ?? (await getMapping(userId, input.bank));
   if (!m) throw new Error("NO_MAPPING");
   const [head = [], ...body] = parseCsv(input.csv);
   const idx = (c: string) => head.findIndex((h) => h.trim() === c);
   const [di, ni, bi, ci] = [m.dateCol, m.descCol, m.debitCol, m.creditCol].map(idx);
   if ([di, ni, bi, ci].includes(-1)) throw new Error("BAD_MAPPING");
+  if (given) await saveMapping(userId, given); // only a mapping that fits the file is remembered
 
   const seen = new Map<string, number>();
   const rows: PreviewRow[] = body.map((r, index) => {

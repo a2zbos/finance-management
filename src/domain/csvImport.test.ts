@@ -50,6 +50,7 @@ describe("csv import", () => {
     expect(await getMapping(u, "HDFC")).not.toBeNull();
     expect(await getMapping(u, "SBI")).toBeNull();
     await expect(previewImport(u, { bank: "SBI", csv: CSV, mapping: { ...MAP, bank: "SBI", debitCol: "Nope" } })).rejects.toThrow("BAD_MAPPING");
+    expect(await getMapping(u, "SBI")).toBeNull(); // a bad mapping isn't saved
   });
 
   it("marks bad rows with an error instead of failing the file", async () => {
