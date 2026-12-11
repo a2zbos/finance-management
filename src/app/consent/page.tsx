@@ -17,7 +17,8 @@ export default async function Consent() {
       <p className="mt-2 text-stone-600">
         To use this app we store your email, name and the finance records you enter. You can
         download or permanently delete your data at any time. By continuing you consent to this
-        processing under India&apos;s DPDP Act.
+        processing under India&apos;s DPDP Act. Read the{" "}
+        <a className="underline" href="/privacy">privacy policy</a>.
       </p>
       <form
         className="mt-6"

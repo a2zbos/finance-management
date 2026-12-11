@@ -1,0 +1,126 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { unzipSync, strFromU8 } from "fflate";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { prisma } from "@/lib/db";
+import { resetDb } from "../../test/reset-db";
+import { createAccount } from "./accounts";
+import { allocate, moveMoney, recordIncome } from "./allocation";
+import { createBill, markBillPaid } from "./bills";
+import { deleteAccount, exportData } from "./dataRights";
+import { ensureStarterEnvelopes, listEnvelopes } from "./envelopes";
+import { recordExpense, recordTransfer } from "./spending";
+import { recordConsent, upsertUser } from "./users";
+
+vi.setConfig({ testTimeout: 30_000 }); // populating users round-trips to the remote test DB
+
+/** A user with at least one row in every table that holds user data. */
+async function populatedUser(email: string) {
+  const u = await upsertUser({ email, name: "Joel" });
+  await recordConsent(u.id, "2026-12-01", new Date("2026-12-01T10:00:00Z"));
+  await ensureStarterEnvelopes(u.id);
+  const [rent, food] = (await listEnvelopes(u.id)).slice(0, 2);
+  const bank = await createAccount(u.id, { name: "HDFC", type: "BANK", openingBalance: 0 });
+  const card = await createAccount(u.id, { name: "Card", type: "CARD", openingBalance: 0 });
+  await recordIncome(u.id, { accountId: bank.id, amount: 5_000_000, date: "2026-12-01", note: "Salary" });
+  await allocate(u.id, { date: "2026-12-01", lines: [{ envelopeId: rent.id, amount: 2_000_000 }, { envelopeId: food.id, amount: 500_000 }], saveAsTemplate: true });
+  await moveMoney(u.id, { fromEnvelopeId: rent.id, toEnvelopeId: food.id, amount: 100_000, date: "2026-12-02" });
+  await recordExpense(u.id, { accountId: bank.id, envelopeId: food.id, amount: 50_000, date: "2026-12-03", note: "=HYPERLINK(\"evil\")" });
+  await recordTransfer(u.id, { fromAccountId: bank.id, toAccountId: card.id, amount: 10_000, date: "2026-12-04" });
+  const bill = await createBill(u.id, { name: "Rent", amount: 2_000_000, envelopeId: rent.id, accountId: bank.id, frequency: "MONTHLY", startDate: "2026-12-05" }, "2026-12-01");
+  await markBillPaid(u.id, { billId: bill.id, occurrence: 0, paidOn: "2026-12-05", amount: 2_000_000 });
+  return u;
+}
+
+async function rowsFor(userId: string) {
+  const where = { userId };
+  const counts = await Promise.all([
+    prisma.consent.count({ where }), prisma.account.count({ where }), prisma.envelope.count({ where }),
+    prisma.expense.count({ where }), prisma.transfer.count({ where }), prisma.income.count({ where }),
+    prisma.allocation.count({ where }), prisma.move.count({ where }), prisma.templateLine.count({ where }),
+    prisma.bill.count({ where }), prisma.user.count({ where: { id: userId } }),
+  ]);
+  return counts.reduce((a, b) => a + b, 0);
+}
+
+describe("exportData", () => {
+  beforeEach(resetDb);
+
+  it("zips one CSV per user-owned table, including every model with a userId in the schema", async () => {
+    const u = await populatedUser("a@x.com");
+    const files = unzipSync(await exportData(u.id));
+    const schema = readFileSync(path.resolve(import.meta.dirname, "../../prisma/schema.prisma"), "utf8");
+    const owned = [...schema.matchAll(/^model (\w+) \{([\s\S]*?)^\}/gm)]
+      .filter(([, name, body]) => name !== "User" && /^\s+userId\s/m.test(body))
+      .map(([, name]) => name);
+    expect(owned.length).toBeGreaterThan(0);
+    for (const model of owned) {
+      const snake = model.replace(/[A-Z]/g, (c, i) => (i ? "-" : "") + c.toLowerCase());
+      expect(Object.keys(files), `export is missing ${model}`).toContain(`${snake}.csv`);
+    }
+    expect(Object.keys(files)).toContain("user.csv");
+  });
+
+  it("writes the user's rows with a header, and never the password hash", async () => {
+    const u = await populatedUser("a@x.com");
+    const files = unzipSync(await exportData(u.id));
+    const expenses = strFromU8(files["expense.csv"]).trim().split("\n");
+    expect(expenses[0].split(",")).toContain("amount");
+    expect(expenses).toHaveLength(3); // header + the expense + the bill payment
+    expect(strFromU8(files["user.csv"])).toContain("a@x.com");
+    expect(strFromU8(files["user.csv"])).not.toContain("passwordHash");
+  });
+
+  it("exports date-only columns as plain dates", async () => {
+    const u = await populatedUser("a@x.com");
+    const csv = strFromU8(unzipSync(await exportData(u.id))["income.csv"]);
+    expect(csv).toContain("2026-12-01");
+    expect(csv).not.toContain("2026-12-01T");
+  });
+
+  it("neutralises spreadsheet formulas in text cells", async () => {
+    const u = await populatedUser("a@x.com");
+    const csv = strFromU8(unzipSync(await exportData(u.id))["expense.csv"]);
+    expect(csv).toContain(`"'=HYPERLINK(""evil"")"`);
+  });
+
+  it("contains only the requesting user's rows", async () => {
+    const a = await populatedUser("a@x.com");
+    const b = await populatedUser("b@x.com");
+    const files = unzipSync(await exportData(a.id));
+    const all = Object.values(files).map((f) => strFromU8(f)).join("\n");
+    expect(all).toContain("a@x.com");
+    expect(all).not.toContain("b@x.com");
+    expect(all).not.toContain(b.id);
+  });
+});
+
+describe("deleteAccount", () => {
+  beforeEach(resetDb);
+
+  it("removes the user and every linked row, leaving other users untouched", async () => {
+    const a = await populatedUser("a@x.com");
+    const b = await populatedUser("b@x.com");
+    const bBefore = await rowsFor(b.id);
+    expect(await rowsFor(a.id)).toBeGreaterThan(10);
+
+    await deleteAccount(a.id, "a@x.com");
+
+    expect(await rowsFor(a.id)).toBe(0);
+    expect(await rowsFor(b.id)).toBe(bBefore);
+  });
+
+  it("needs the user's email typed exactly (ignoring case and spaces), else deletes nothing", async () => {
+    const a = await populatedUser("a@x.com");
+    const before = await rowsFor(a.id);
+    await expect(deleteAccount(a.id, "")).rejects.toThrow("CONFIRMATION_MISMATCH");
+    await expect(deleteAccount(a.id, "b@x.com")).rejects.toThrow("CONFIRMATION_MISMATCH");
+    expect(await rowsFor(a.id)).toBe(before);
+    await deleteAccount(a.id, "  A@X.com ");
+    expect(await rowsFor(a.id)).toBe(0);
+  });
+
+  it("throws NOT_FOUND for a user that doesn't exist", async () => {
+    await expect(deleteAccount("nope", "a@x.com")).rejects.toThrow("NOT_FOUND");
+  });
+});
