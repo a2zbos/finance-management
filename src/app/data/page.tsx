@@ -14,6 +14,7 @@ export default async function Data({ searchParams }: { searchParams: Promise<{ e
       await deleteAccount(id, String(fd.get("email") ?? ""));
     } catch (e) {
       if (e instanceof Error && e.message === "CONFIRMATION_MISMATCH") redirect("/data?error=mismatch");
+      if (e instanceof Error && e.message === "NOT_FOUND") redirect("/signin"); // already deleted
       throw e;
     }
     await signOut({ redirectTo: "/signin" });

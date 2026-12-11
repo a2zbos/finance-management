@@ -22,7 +22,7 @@ export default function Privacy() {
 
       <h2 className="mt-6 font-semibold">Where it is stored</h2>
       <p className="mt-1 text-stone-600">
-        In a database hosted in Singapore. Demo accounts and their data are deleted after 24 hours.
+        In a database hosted in Singapore, and processed by servers that also run in Singapore. Demo accounts and their data are deleted after 24 hours.
       </p>
 
       <h2 className="mt-6 font-semibold">Your rights</h2>

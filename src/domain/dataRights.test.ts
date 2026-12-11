@@ -32,13 +32,17 @@ async function populatedUser(email: string) {
   return u;
 }
 
+/** Models that hold user data, read from the schema so a new table can't be missed. */
+const schemaText = readFileSync(path.resolve(import.meta.dirname, "../../prisma/schema.prisma"), "utf8");
+const OWNED_MODELS = [...schemaText.matchAll(/^model (\w+) \{([\s\S]*?)^\}/gm)]
+  .filter(([, name, body]) => name !== "User" && /^\s+userId\s/m.test(body))
+  .map(([, name]) => name);
+
 async function rowsFor(userId: string) {
-  const where = { userId };
+  const db = prisma as unknown as Record<string, { count(a: object): Promise<number> }>;
   const counts = await Promise.all([
-    prisma.consent.count({ where }), prisma.account.count({ where }), prisma.envelope.count({ where }),
-    prisma.expense.count({ where }), prisma.transfer.count({ where }), prisma.income.count({ where }),
-    prisma.allocation.count({ where }), prisma.move.count({ where }), prisma.templateLine.count({ where }),
-    prisma.bill.count({ where }), prisma.user.count({ where: { id: userId } }),
+    prisma.user.count({ where: { id: userId } }),
+    ...OWNED_MODELS.map((m) => db[m[0].toLowerCase() + m.slice(1)].count({ where: { userId } })),
   ]);
   return counts.reduce((a, b) => a + b, 0);
 }
@@ -49,10 +53,7 @@ describe("exportData", () => {
   it("zips one CSV per user-owned table, including every model with a userId in the schema", async () => {
     const u = await populatedUser("a@x.com");
     const files = unzipSync(await exportData(u.id));
-    const schema = readFileSync(path.resolve(import.meta.dirname, "../../prisma/schema.prisma"), "utf8");
-    const owned = [...schema.matchAll(/^model (\w+) \{([\s\S]*?)^\}/gm)]
-      .filter(([, name, body]) => name !== "User" && /^\s+userId\s/m.test(body))
-      .map(([, name]) => name);
+    const owned = OWNED_MODELS;
     expect(owned.length).toBeGreaterThan(0);
     for (const model of owned) {
       const snake = model.replace(/[A-Z]/g, (c, i) => (i ? "-" : "") + c.toLowerCase());
