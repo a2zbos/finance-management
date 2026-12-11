@@ -9,6 +9,7 @@ import { allocate, moveMoney, recordIncome } from "./allocation";
 import { createBill, markBillPaid } from "./bills";
 import { deleteAccount, exportData } from "./dataRights";
 import { ensureStarterEnvelopes, listEnvelopes } from "./envelopes";
+import { commitImport, previewImport, saveMapping } from "./csvImport";
 import { recordExpense, recordTransfer } from "./spending";
 import { recordConsent, upsertUser } from "./users";
 
@@ -29,6 +30,9 @@ async function populatedUser(email: string) {
   await recordTransfer(u.id, { fromAccountId: bank.id, toAccountId: card.id, amount: 10_000, date: "2026-12-04" });
   const bill = await createBill(u.id, { name: "Rent", amount: 2_000_000, envelopeId: rent.id, accountId: bank.id, frequency: "MONTHLY", startDate: "2026-12-05" }, "2026-12-01");
   await markBillPaid(u.id, { billId: bill.id, occurrence: 0, paidOn: "2026-12-05", amount: 2_000_000 });
+  await saveMapping(u.id, { bank: "HDFC", dateCol: "Date", descCol: "Narration", debitCol: "Debit", creditCol: "Credit" });
+  const p = await previewImport(u.id, { bank: "HDFC", csv: "Date,Narration,Debit,Credit\n05/12/2026,TEA,10,\n" });
+  await commitImport(u.id, { rows: p.rows.map((r) => ({ ...r, accountId: bank.id, envelopeId: food.id })) });
   return u;
 }
 
@@ -67,7 +71,7 @@ describe("exportData", () => {
     const files = unzipSync(await exportData(u.id));
     const expenses = strFromU8(files["expense.csv"]).trim().split("\n");
     expect(expenses[0].split(",")).toContain("amount");
-    expect(expenses).toHaveLength(3); // header + the expense + the bill payment
+    expect(expenses).toHaveLength(4); // header + the expense + the bill payment + the imported row
     expect(strFromU8(files["user.csv"])).toContain("a@x.com");
     expect(strFromU8(files["user.csv"])).not.toContain("passwordHash");
   });

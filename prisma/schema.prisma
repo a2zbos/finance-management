@@ -17,16 +17,18 @@ model User {
   reminderShownOn DateTime? @db.Date // IST date the reminder pop-up last showed
   createdAt       DateTime  @default(now())
 
-  consents      Consent[]
-  accounts      Account[]
-  envelopes     Envelope[]
-  expenses      Expense[]
-  transfers     Transfer[]
-  incomes       Income[]
-  allocations   Allocation[]
-  moves         Move[]
-  templateLines TemplateLine[]
-  bills         Bill[]
+  consents       Consent[]
+  accounts       Account[]
+  envelopes      Envelope[]
+  expenses       Expense[]
+  transfers      Transfer[]
+  incomes        Income[]
+  allocations    Allocation[]
+  moves          Move[]
+  templateLines  TemplateLine[]
+  bills          Bill[]
+  importMappings ImportMapping[]
+  importedRows   ImportedRow[]
 }
 
 model Consent {
@@ -199,4 +201,29 @@ model Bill {
   expenses         Expense[]
 
   @@index([userId])
+}
+
+// Which CSV columns hold what, saved once per user per bank.
+model ImportMapping {
+  id        String @id @default(cuid())
+  userId    String
+  bank      String
+  dateCol   String
+  descCol   String
+  debitCol  String
+  creditCol String
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bank])
+}
+
+// Hash of date + amount + description for each imported statement row, so re-imports skip it.
+model ImportedRow {
+  id          String   @id @default(cuid())
+  userId      String
+  fingerprint String
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, fingerprint])
 }

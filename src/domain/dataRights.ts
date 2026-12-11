@@ -20,6 +20,8 @@ const OWNED_TABLES: Record<string, Table> = {
   allocation: { columns: cols(Prisma.AllocationScalarFieldEnum), load: (userId) => prisma.allocation.findMany({ where: { userId } }) },
   move: { columns: cols(Prisma.MoveScalarFieldEnum), load: (userId) => prisma.move.findMany({ where: { userId } }) },
   "template-line": { columns: cols(Prisma.TemplateLineScalarFieldEnum), load: (userId) => prisma.templateLine.findMany({ where: { userId } }) },
+  "import-mapping": { columns: cols(Prisma.ImportMappingScalarFieldEnum), load: (userId) => prisma.importMapping.findMany({ where: { userId } }) },
+  "imported-row": { columns: cols(Prisma.ImportedRowScalarFieldEnum), load: (userId) => prisma.importedRow.findMany({ where: { userId } }) },
   bill: { columns: cols(Prisma.BillScalarFieldEnum), load: (userId) => prisma.bill.findMany({ where: { userId } }) },
 };
 
