@@ -3,7 +3,7 @@ import { daysBetween } from "@/lib/dates";
 import { setBillPaused } from "./bills";
 import { IstDate, day } from "./shared";
 
-export const REVIEW_EVERY_DAYS = 90;
+const REVIEW_EVERY_DAYS = 90;
 const SUBSCRIPTIONS_ENVELOPE = "subscriptions";
 const PAYMENTS_PER_YEAR = { WEEKLY: 52, MONTHLY: 12, QUARTERLY: 4, YEARLY: 1 } as const;
 
@@ -27,7 +27,7 @@ export async function reviewSubscription(userId: string, billId: string, answer:
 
 /**
  * Subscriptions = bills in the "Subscriptions" envelope or flagged as subscriptions. Costs are in paise, from the
- * bill's estimate. A paused (cancelled) one is listed but left out of the totals and never due for review.
+ * latest payment (else the bill's estimate). A paused (cancelled) one is listed but left out of the totals and never due for review.
  * `reviewDue`: 90+ days since lastReviewedOn (or, for older bills with none, since the bill began being tracked).
  * `priceChange`: the latest payment differs from the one before it.
  */
@@ -38,14 +38,16 @@ export async function listSubscriptions(userId: string, today: string) {
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
   const items = bills.map((b) => {
-    const yearlyCost = b.amount * PAYMENTS_PER_YEAR[b.frequency];
     const [latest, previous] = b.expenses;
+    const amount = latest?.amount ?? b.amount; // what you last paid, else the estimate
+    const yearlyCost = amount * PAYMENTS_PER_YEAR[b.frequency];
     const lastReviewedOn = b.lastReviewedOn ? iso(b.lastReviewedOn) : null;
     return {
       billId: b.id,
       name: b.name,
       frequency: b.frequency,
-      amount: b.amount,
+      amount,
+      flagged: b.isSubscription,
       yearlyCost,
       monthlyCost: Math.round(yearlyCost / 12),
       paused: b.paused,

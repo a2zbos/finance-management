@@ -21,7 +21,7 @@ export default async function SubscriptionsPage() {
   }
   async function flag(fd: FormData) {
     "use server";
-    await setSubscriptionFlag(await requireUser(), String(fd.get("billId")), true);
+    await setSubscriptionFlag(await requireUser(), String(fd.get("billId")), fd.get("on") === "true");
     revalidatePath("/subscriptions");
   }
 
@@ -37,6 +37,13 @@ export default async function SubscriptionsPage() {
             <div>
               <strong>{s.name}</strong> {formatRupees(s.amount)}/{PER[s.frequency]} · {formatRupees(s.monthlyCost)}/month · {formatRupees(s.yearlyCost)}/year
               {s.paused && " · cancelled (bill paused)"}
+              {s.flagged && (
+                <form action={flag} className="ml-2 inline">
+                  <input type="hidden" name="billId" value={s.billId} />
+                  <input type="hidden" name="on" value="false" />
+                  <button className="text-sm underline">Not a subscription</button>
+                </form>
+              )}
             </div>
             {s.priceChange && (
               <p className="text-sm text-red-700">
@@ -64,6 +71,7 @@ export default async function SubscriptionsPage() {
                 {b.name}
                 <form action={flag}>
                   <input type="hidden" name="billId" value={b.id} />
+                  <input type="hidden" name="on" value="true" />
                   <button className="underline">Count as subscription</button>
                 </form>
               </li>

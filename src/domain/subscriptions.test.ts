@@ -74,6 +74,7 @@ describe("subscription audit", () => {
     expect((await one("2026-12-06")).priceChange).toBeNull(); // same
     await pay(2, 79900);
     expect((await one("2026-12-06")).priceChange).toEqual({ from: 64900, to: 79900 });
+    expect((await one("2026-12-06")).yearlyCost).toBe(79900 * 12); // cost follows what you now pay
     await pay(3, 79900);
     expect((await one("2026-12-06")).priceChange).toBeNull(); // settled at the new price
   });
