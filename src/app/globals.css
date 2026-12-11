@@ -42,8 +42,9 @@
   --chip-pos: #00694d;
   --chip-neg: #c4103f;
 }
+/* Dark follows the system unless the toggle set data-theme */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --fg: #eef0ff;
     --surface: #151b3a;
     --line: #272f5c;
@@ -62,6 +63,29 @@
     --color-red-700: #ff6b8f;
     --color-green-700: #2fe0b0;
   }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --fg: #eef0ff;
+  --surface: #151b3a;
+  --line: #272f5c;
+  --line-strong: #3d4880;
+  --tint: #1f2750;
+  --track: #262e5a;
+  --link: #8aa6ff;
+  --link-hover: #b5c6ff;
+  --chip-pos: #3de8b5;
+  --chip-neg: #ff7a9c;
+  --color-paper: #0b1024;
+  --color-stone-50: #0b1024;
+  --color-stone-300: #343d70;
+  --color-stone-500: #9aa3d0;
+  --color-stone-600: #aeb6e0;
+  --color-red-700: #ff6b8f;
+  --color-green-700: #2fe0b0;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 @layer base {
@@ -425,4 +449,22 @@ main li:nth-child(n + 7) { animation-delay: 240ms; }
     height: 7px;
     background: linear-gradient(90deg, var(--color-brand) 0 28%, var(--color-sun) 28% 52%, var(--color-tangerine) 52% 76%, var(--color-rose) 76% 100%);
   }
+}
+
+.theme-toggle {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--fg);
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: transform 0.18s, background 0.18s;
+}
+.theme-toggle:hover {
+  transform: rotate(20deg) scale(1.08);
 }

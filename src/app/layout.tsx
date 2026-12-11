@@ -17,7 +17,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const id = (await auth())?.user?.id;
   const status = id ? await getUserStatus(id) : null;
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}` }} />
+      </head>
       <body className="min-h-screen antialiased">
         {status?.isGuest && (
           <div role="status" data-testid="demo-banner" className="bg-sun px-4 py-2 text-center text-sm font-semibold text-ink">

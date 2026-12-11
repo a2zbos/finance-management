@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const LINKS = [
   ["/", "Dashboard"],
@@ -18,6 +18,25 @@ const LINKS = [
   ["/insights", "Insights"],
   ["/data", "Your data"],
 ] as const;
+
+function ThemeToggle() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const t = document.documentElement.dataset.theme;
+    setDark(t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
+  }, []);
+  function flip() {
+    const next = dark ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem("theme", next);
+    setDark(!dark);
+  }
+  return (
+    <button type="button" onClick={flip} className="theme-toggle" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Light mode" : "Dark mode"}>
+      <span aria-hidden>{dark ? "☀️" : "🌙"}</span>
+    </button>
+  );
+}
 
 export function Nav() {
   const path = usePathname();
@@ -45,6 +64,7 @@ export function Nav() {
             );
           })}
         </div>
+        <ThemeToggle />
       </nav>
     </header>
   );
