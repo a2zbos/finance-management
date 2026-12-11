@@ -54,7 +54,7 @@ export async function listGoals(userId: string, today: string) {
       progress: Math.min(1, Math.max(0, balance / g.targetAmount)),
       monthsLeft: months,
       monthlyNeeded: months === 0 ? remaining : Math.ceil(remaining / months),
-      status: status as "reached" | "overdue" | "active",
+      status,
     };
   });
 }
