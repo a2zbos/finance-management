@@ -27,15 +27,15 @@ export default async function GoalsPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Savings goals</h1>
+      <h1>Savings goals</h1>
       <p className="text-sm text-stone-600">Give an envelope a target and a date. Setting a goal on an envelope that already has one replaces it.</p>
       <form action={save} className="mt-4 flex flex-wrap gap-2">
-        <select name="envelopeId" required className="border px-2 py-1" aria-label="Envelope">
+        <select name="envelopeId" required className="field" aria-label="Envelope">
           {envelopes.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
         </select>
-        <input name="amount" required placeholder="Target ₹" inputMode="decimal" className="border px-2 py-1" />
-        <input name="date" type="date" required min={today} className="border px-2 py-1" aria-label="Target date" />
-        <button className="border px-3 py-1">Set goal</button>
+        <input name="amount" required placeholder="Target ₹" inputMode="decimal" className="field" />
+        <input name="date" type="date" required min={today} className="field" aria-label="Target date" />
+        <button className="btn">Set goal</button>
       </form>
       <ul className="mt-6 space-y-4">
         {goals.map((g) => (

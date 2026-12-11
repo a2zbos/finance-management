@@ -27,7 +27,7 @@ export default async function SubscriptionsPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Subscriptions</h1>
+      <h1>Subscriptions</h1>
       <p className="mt-1">
         {formatRupees(monthlyTotal)} a month · <strong>{formatRupees(yearlyTotal)} a year</strong>
       </p>
@@ -54,8 +54,8 @@ export default async function SubscriptionsPage() {
               <form action={review} className="mt-1 flex items-center gap-2 text-sm">
                 <input type="hidden" name="billId" value={s.billId} />
                 <span>Still using this?</span>
-                <button name="answer" value="keep" className="border px-3 py-1">Keep</button>
-                <button name="answer" value="cancel" className="border px-3 py-1">Cancel</button>
+                <button name="answer" value="keep" className="btn">Keep</button>
+                <button name="answer" value="cancel" className="btn">Cancel</button>
               </form>
             )}
           </li>
@@ -64,7 +64,7 @@ export default async function SubscriptionsPage() {
       {items.length === 0 && <p className="mt-4 text-stone-600">No subscriptions yet. Bills in the Subscriptions envelope appear here.</p>}
       {others.length > 0 && (
         <>
-          <h2 className="mt-8 font-semibold">Other bills</h2>
+          <h2 className="mt-8">Other bills</h2>
           <ul className="mt-2 space-y-1 text-sm">
             {others.map((b) => (
               <li key={b.id} className="flex items-center gap-2">

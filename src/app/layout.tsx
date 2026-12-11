@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { auth } from "@/auth";
 import { getUserStatus } from "@/domain/users";
 import "./globals.css";
+import { Nav } from "./nav";
 
 export const metadata: Metadata = {
   title: "Finance Management",
@@ -10,20 +11,21 @@ export const metadata: Metadata = {
   icons: { apple: "/icons/icon-192.png" },
 };
 
-export const viewport: Viewport = { themeColor: "#047857" };
+export const viewport: Viewport = { themeColor: "#2f5bff" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const id = (await auth())?.user?.id;
   const status = id ? await getUserStatus(id) : null;
   return (
     <html lang="en">
-      <body className="min-h-screen bg-stone-50 text-stone-900 antialiased">
+      <body className="min-h-screen bg-paper text-ink antialiased">
         {status?.isGuest && (
-          <div role="status" data-testid="demo-banner" className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">
+          <div role="status" data-testid="demo-banner" className="bg-sun px-4 py-2 text-center text-sm font-semibold text-ink">
             Demo account: your data will be deleted 24 hours after it was created.
           </div>
         )}
-        <main className="mx-auto max-w-md p-6">{children}</main>
+        {id && <Nav />}
+        <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
       </body>
     </html>
   );

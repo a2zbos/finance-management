@@ -8,7 +8,7 @@ export default async function ImportPage() {
   const [accounts, envelopes] = await Promise.all([listAccounts(userId), listEnvelopes(userId)]);
   return (
     <>
-      <h1 className="text-2xl font-semibold">Import bank statement</h1>
+      <h1>Import bank statement</h1>
       <p className="text-sm text-stone-600">Upload a CSV. Debits become expenses, credits become income.</p>
       <ImportForm
         accounts={accounts.map((a) => ({ id: a.id, name: a.name }))}

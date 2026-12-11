@@ -55,54 +55,61 @@ export default async function Dashboard() {
         pay={payBill}
         snooze={snooze}
       />
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <a href="/bills" className="text-sm underline" aria-label={`${due.length} bills due`}>
-          🔔 {due.length}
+      <h1>Dashboard</h1>
+      <div className="mt-5 grid gap-3 sm:grid-cols-3">
+        <div className="tile bg-brand text-white">
+          <p className="tile-label">Unassigned</p>
+          <p className="tile-value">{formatRupees(left)}</p>
+          <p className="mt-1 text-sm opacity-85">still to plan</p>
+        </div>
+        <div className="tile bg-sun text-ink">
+          <p className="tile-label">Spent this month</p>
+          <p className="tile-value">{formatRupees(spent)}</p>
+          <p className="mt-1 text-sm opacity-85">across all envelopes</p>
+        </div>
+        <a href="/bills" className="tile bg-tangerine text-white" aria-label={`${due.length} bills due`}>
+          <p className="tile-label">Bills due</p>
+          <p className="tile-value">🔔 {due.length}</p>
+          <p className="mt-1 text-sm opacity-85">{due.length === 0 ? "all clear" : "tap to review"}</p>
         </a>
       </div>
-      <p className="mt-4 space-x-4 text-stone-600">
-        <a className="underline" href="/accounts">Accounts</a>
-        <a className="underline" href="/envelopes">Envelopes</a>
-        <a className="underline" href="/allocate">Income &amp; allocation</a>
-        <a className="underline" href="/bills">Bills</a>
-        <a className="underline" href="/expenses">Expenses</a>
-        <a className="underline" href="/import">Import CSV</a>
-        <a className="underline" href="/rules">Rules</a>
-        <a className="underline" href="/goals">Goals</a>
-        <a className="underline" href="/subscriptions">Subscriptions</a>
-        <a className="underline" href="/insights">Insights</a>
-        <a className="underline" href="/data">Your data</a>
-      </p>
-      <p className="mt-4">Spent this month: {formatRupees(spent)}</p>
-      <p>Unassigned: {formatRupees(left)}</p>
-      <h2 className="mt-6 font-semibold">Upcoming bills</h2>
-      <ul>
+
+      <h2 className="mt-8">Upcoming bills</h2>
+      <ul className="mt-2 space-y-2">
         {upcoming.slice(0, 5).map((b) => (
-          <li key={b.billId} className={b.date < today ? "text-red-700" : undefined}>
-            {b.date} · {b.name} · {formatRupees(b.amount)}
+          <li key={b.billId} className="flex items-center gap-3">
+            <span className={`chip ${b.date < today ? "chip-late" : "chip-date"}`}>{b.date}</span>
+            <span className="flex-1 font-semibold">{b.name}</span>
+            <span className="font-bold">{formatRupees(b.amount)}</span>
           </li>
         ))}
         {upcoming.length === 0 && <li className="text-stone-600">No bills yet.</li>}
       </ul>
-      <h2 className="mt-6 font-semibold">Envelopes</h2>
-      <ul>
+
+      <h2 className="mt-8">Envelopes</h2>
+      <ul className="mt-2 grid gap-2 sm:grid-cols-2">
         {envelopes.map((e) => {
           const b = envBal.find((x) => x.id === e.id)?.balance ?? 0;
           return (
-            <li key={e.id} className={b < 0 ? "text-red-700" : undefined}>
-              {e.name}: {formatRupees(b)}
+            <li key={e.id} className="flex items-center justify-between gap-2">
+              <span className="font-semibold">{e.name}</span>
+              <span className={`chip ${b < 0 ? "chip-neg" : "chip-pos"}`}>{formatRupees(b)}</span>
             </li>
           );
         })}
       </ul>
-      <h2 className="mt-6 font-semibold">Accounts</h2>
-      <ul>
-        {accounts.map((a) => (
-          <li key={a.id}>
-            {a.name}: {formatRupees(accBal.find((x) => x.id === a.id)?.balance ?? 0)}
-          </li>
-        ))}
+
+      <h2 className="mt-8">Accounts</h2>
+      <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+        {accounts.map((a) => {
+          const b = accBal.find((x) => x.id === a.id)?.balance ?? 0;
+          return (
+            <li key={a.id} className="flex items-center justify-between gap-2">
+              <span className="font-semibold">{a.name}</span>
+              <span className={`chip ${b < 0 ? "chip-neg" : "chip-pos"}`}>{formatRupees(b)}</span>
+            </li>
+          );
+        })}
       </ul>
       <form
         className="mt-8"
@@ -111,7 +118,7 @@ export default async function Dashboard() {
           await signOut({ redirectTo: "/signin" });
         }}
       >
-        <button className="text-sm text-stone-600 underline">Sign out</button>
+        <button className="text-sm underline">Sign out</button>
       </form>
     </>
   );

@@ -76,32 +76,32 @@ export default async function ExpensesPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Expenses</h1>
+      <h1>Expenses</h1>
       <form action={addExpense} className="mt-4 flex flex-wrap gap-2">
-        <input name="amount" required placeholder="Amount ₹" inputMode="decimal" className="border px-2 py-1" />
-        <input name="date" type="date" required defaultValue={today} className="border px-2 py-1" />
-        <select name="accountId" required className="border px-2 py-1" aria-label="Account">
+        <input name="amount" required placeholder="Amount ₹" inputMode="decimal" className="field" />
+        <input name="date" type="date" required defaultValue={today} className="field" />
+        <select name="accountId" required className="field" aria-label="Account">
           {accountOptions}
         </select>
-        <select name="envelopeId" required className="border px-2 py-1" aria-label="Envelope">
+        <select name="envelopeId" required className="field" aria-label="Envelope">
           {envelopeOptions}
         </select>
-        <input name="note" placeholder="Note" className="border px-2 py-1" />
-        <button className="border px-3 py-1">Add expense</button>
+        <input name="note" placeholder="Note" className="field" />
+        <button className="btn">Add expense</button>
       </form>
 
-      <h2 className="mt-8 text-lg font-semibold">Transfer between accounts</h2>
+      <h2 className="mt-8">Transfer between accounts</h2>
       <p className="text-sm text-stone-600">Use this to pay a credit-card bill. It is not counted as spending.</p>
       <form action={addTransfer} className="mt-2 flex flex-wrap gap-2">
-        <select name="fromAccountId" required className="border px-2 py-1" aria-label="From account">
+        <select name="fromAccountId" required className="field" aria-label="From account">
           {accountOptions}
         </select>
-        <select name="toAccountId" required className="border px-2 py-1" aria-label="To account">
+        <select name="toAccountId" required className="field" aria-label="To account">
           {accountOptions}
         </select>
-        <input name="amount" required placeholder="Amount ₹" inputMode="decimal" className="border px-2 py-1" />
-        <input name="date" type="date" required defaultValue={today} className="border px-2 py-1" />
-        <button className="border px-3 py-1">Transfer</button>
+        <input name="amount" required placeholder="Amount ₹" inputMode="decimal" className="field" />
+        <input name="date" type="date" required defaultValue={today} className="field" />
+        <button className="btn">Transfer</button>
       </form>
 
       <ul className="mt-8 space-y-2">
@@ -113,17 +113,17 @@ export default async function ExpensesPage() {
                 name="amount"
                 defaultValue={(x.amount / 100).toFixed(2)}
                 inputMode="decimal"
-                className="w-28 border px-2 py-1"
+                className="w-28 field"
                 aria-label="Amount ₹"
               />
-              <input name="date" type="date" defaultValue={x.date} className="border px-2 py-1" aria-label="Date" />
-              <select name="accountId" defaultValue={x.accountId} className="border px-2 py-1" aria-label="Account">
+              <input name="date" type="date" defaultValue={x.date} className="field" aria-label="Date" />
+              <select name="accountId" defaultValue={x.accountId} className="field" aria-label="Account">
                 {accountOptions}
               </select>
-              <select name="envelopeId" defaultValue={x.envelopeId} className="border px-2 py-1" aria-label="Envelope">
+              <select name="envelopeId" defaultValue={x.envelopeId} className="field" aria-label="Envelope">
                 {envelopeOptions}
               </select>
-              <input name="note" defaultValue={x.note ?? ""} className="border px-2 py-1" aria-label="Note" />
+              <input name="note" defaultValue={x.note ?? ""} className="field" aria-label="Note" />
               <button className="underline">Save</button>
             </form>
             <form action={remove}>
@@ -134,7 +134,7 @@ export default async function ExpensesPage() {
         ))}
       </ul>
 
-      <h2 className="mt-8 text-lg font-semibold">Transfers</h2>
+      <h2 className="mt-8">Transfers</h2>
       <ul className="mt-2 space-y-1">
         {transfers.map((t) => (
           <li key={t.id} className="flex items-center gap-3 text-sm">

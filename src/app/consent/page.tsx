@@ -12,8 +12,8 @@ export default async function Consent() {
   if (await hasConsent(id, POLICY_VERSION)) redirect("/");
 
   return (
-    <>
-      <h1 className="text-2xl font-semibold">Before you start</h1>
+    <div className="auth-card mx-auto mt-4 max-w-md sm:mt-10">
+      <h1>Before you start</h1>
       <p className="mt-2 text-stone-600">
         To use this app we store your email, name and the finance records you enter. You can
         download or permanently delete your data at any time. By continuing you consent to this
@@ -30,10 +30,10 @@ export default async function Consent() {
           redirect("/");
         }}
       >
-        <button className="w-full rounded-lg bg-emerald-700 px-4 py-3 font-medium text-white">
+        <button className="btn btn-wide">
           I agree and continue
         </button>
       </form>
-    </>
+    </div>
   );
 }

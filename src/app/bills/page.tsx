@@ -71,44 +71,44 @@ export default async function BillsPage() {
 
   const fields = (b?: (typeof bills)[number]) => (
     <>
-      <input name="name" required defaultValue={b?.name} placeholder="Name" className="border px-2 py-1" aria-label="Name" />
+      <input name="name" required defaultValue={b?.name} placeholder="Name" className="field" aria-label="Name" />
       <input
         name="amount" required defaultValue={b ? (b.amount / 100).toFixed(2) : ""} placeholder="Estimate ₹"
-        inputMode="decimal" className="w-28 border px-2 py-1" aria-label="Estimated amount ₹"
+        inputMode="decimal" className="w-28 field" aria-label="Estimated amount ₹"
       />
-      <select name="envelopeId" defaultValue={b?.envelopeId} className="border px-2 py-1" aria-label="Envelope">
+      <select name="envelopeId" defaultValue={b?.envelopeId} className="field" aria-label="Envelope">
         {envelopes.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
       </select>
-      <select name="accountId" defaultValue={b?.accountId} className="border px-2 py-1" aria-label="Account">
+      <select name="accountId" defaultValue={b?.accountId} className="field" aria-label="Account">
         {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
       </select>
-      <select name="frequency" defaultValue={b?.frequency} className="border px-2 py-1" aria-label="Frequency">
+      <select name="frequency" defaultValue={b?.frequency} className="field" aria-label="Frequency">
         {FREQUENCIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
       <input
         name="startDate" type="date" required defaultValue={b ? b.startDate.toISOString().slice(0, 10) : today}
-        className="border px-2 py-1" aria-label="First due date"
+        className="field" aria-label="First due date"
       />
       <input
         name="endDate" type="date" defaultValue={b?.endDate ? b.endDate.toISOString().slice(0, 10) : ""}
-        className="border px-2 py-1" aria-label="End date (optional)"
+        className="field" aria-label="End date (optional)"
       />
       <input
         name="maxPayments" type="number" min={1} defaultValue={b?.maxPayments ?? ""} placeholder="No. of payments"
-        className="w-32 border px-2 py-1" aria-label="Number of payments (optional)"
+        className="w-32 field" aria-label="Number of payments (optional)"
       />
       <input
         name="remindDaysBefore" type="number" min={0} max={60} defaultValue={b?.remindDaysBefore ?? 3}
-        className="w-20 border px-2 py-1" aria-label="Remind days before"
+        className="w-20 field" aria-label="Remind days before"
       />
     </>
   );
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Bills</h1>
+      <h1>Bills</h1>
 
-      <h2 className="mt-6 text-lg font-semibold">Next due</h2>
+      <h2 className="mt-6">Next due</h2>
       <ul className="mt-2 space-y-2">
         {upcoming.map((u) => (
           <li key={u.billId} className={`flex flex-wrap items-center gap-2 text-sm ${u.date < today ? "text-red-700" : ""}`}>
@@ -119,7 +119,7 @@ export default async function BillsPage() {
               <input type="hidden" name="occurrence" value={u.occurrence} />
               <input
                 name="amount" defaultValue={(u.amount / 100).toFixed(2)} inputMode="decimal"
-                className="w-28 border px-2 py-1" aria-label="Amount paid ₹"
+                className="w-28 field" aria-label="Amount paid ₹"
               />
               <button className="underline">Mark paid</button>
             </form>
@@ -127,13 +127,13 @@ export default async function BillsPage() {
         ))}
       </ul>
 
-      <h2 className="mt-8 text-lg font-semibold">Add a bill</h2>
+      <h2 className="mt-8">Add a bill</h2>
       <form action={add} className="mt-2 flex flex-wrap gap-2">
         {fields()}
-        <button className="border px-3 py-1">Add bill</button>
+        <button className="btn">Add bill</button>
       </form>
 
-      <h2 className="mt-8 text-lg font-semibold">All bills</h2>
+      <h2 className="mt-8">All bills</h2>
       <ul className="mt-2 space-y-3">
         {bills.map((b) => (
           <li key={b.id} className="text-sm">

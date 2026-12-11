@@ -7,7 +7,7 @@ type AccountType = "BANK" | "CASH" | "CARD";
 
 function TypeSelect({ defaultValue }: { defaultValue?: AccountType }) {
   return (
-    <select name="type" defaultValue={defaultValue} className="border px-2 py-1" aria-label="Type">
+    <select name="type" defaultValue={defaultValue} className="field" aria-label="Type">
       <option value="BANK">Bank</option>
       <option value="CASH">Cash</option>
       <option value="CARD">Credit card</option>
@@ -43,19 +43,19 @@ export default async function AccountsPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Accounts</h1>
+      <h1>Accounts</h1>
       <ul className="mt-4 space-y-2">
         {accounts.map((a) => (
           <li key={a.id} className="flex items-center gap-2">
             <form action={edit} className="flex gap-2">
               <input type="hidden" name="id" value={a.id} />
-              <input name="name" defaultValue={a.name} className="border px-2 py-1" aria-label="Account name" />
+              <input name="name" defaultValue={a.name} className="field" aria-label="Account name" />
               <TypeSelect defaultValue={a.type} />
               <input
                 name="opening"
                 defaultValue={(a.openingBalance / 100).toFixed(2)}
                 inputMode="decimal"
-                className="border px-2 py-1"
+                className="field"
                 aria-label="Opening balance ₹"
               />
               <button className="text-sm underline">Save</button>
@@ -68,10 +68,10 @@ export default async function AccountsPage() {
         ))}
       </ul>
       <form action={add} className="mt-6 flex flex-wrap gap-2">
-        <input name="name" required placeholder="Name" className="border px-2 py-1" />
+        <input name="name" required placeholder="Name" className="field" />
         <TypeSelect />
-        <input name="opening" placeholder="Opening balance ₹" inputMode="decimal" className="border px-2 py-1" />
-        <button className="border px-3 py-1">Add account</button>
+        <input name="opening" placeholder="Opening balance ₹" inputMode="decimal" className="field" />
+        <button className="btn">Add account</button>
       </form>
     </>
   );

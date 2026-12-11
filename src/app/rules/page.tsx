@@ -31,20 +31,20 @@ export default async function RulesPage() {
   const options = envelopes.map((e) => <option key={e.id} value={e.id}>{e.name}</option>);
   return (
     <>
-      <h1 className="text-2xl font-semibold">Categorisation rules</h1>
+      <h1>Categorisation rules</h1>
       <p className="text-sm text-stone-600">Imported rows whose description contains the text (any case) go to that envelope. The first matching rule wins.</p>
       <form action={add} className="mt-4 flex flex-wrap gap-2">
-        <input name="text" required placeholder="Description contains…" className="border px-2 py-1" />
-        <select name="envelopeId" required className="border px-2 py-1" aria-label="Envelope">{options}</select>
-        <button className="border px-3 py-1">Add rule</button>
+        <input name="text" required placeholder="Description contains…" className="field" />
+        <select name="envelopeId" required className="field" aria-label="Envelope">{options}</select>
+        <button className="btn">Add rule</button>
       </form>
       <ol className="mt-6 space-y-2">
         {rules.map((r, i) => (
           <li key={r.id} className="flex flex-wrap items-center gap-2 text-sm">
             <form action={save} className="flex flex-wrap gap-2">
               <input type="hidden" name="id" value={r.id} />
-              <input name="text" defaultValue={r.text} required className="border px-2 py-1" aria-label="Text" />
-              <select name="envelopeId" defaultValue={r.envelopeId} className="border px-2 py-1" aria-label="Envelope">{options}</select>
+              <input name="text" defaultValue={r.text} required className="field" aria-label="Text" />
+              <select name="envelopeId" defaultValue={r.envelopeId} className="field" aria-label="Envelope">{options}</select>
               <button className="underline">Save</button>
             </form>
             <form action={move}>

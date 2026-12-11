@@ -40,8 +40,8 @@ export function ReminderPopup(props: {
   const when = (n: number) => (n > 0 ? `due in ${n} day${n === 1 ? "" : "s"}` : n === 0 ? "due today" : `overdue by ${-n} day${n === -1 ? "" : "s"}`);
 
   return (
-    <dialog ref={ref} className="m-auto w-full max-w-md rounded border p-4" aria-label="Bills due">
-      <h2 className="text-lg font-semibold">Bills due</h2>
+    <dialog ref={ref} className="m-auto w-full max-w-md" aria-label="Bills due">
+      <h2 className="text-lg">Bills due</h2>
       <ul className="mt-3 space-y-3">
         {bills.map((b) => (
           <li key={b.billId} className="text-sm">
@@ -53,10 +53,10 @@ export function ReminderPopup(props: {
                 value={amounts[b.billId] ?? b.amountText}
                 onChange={(e) => setAmounts({ ...amounts, [b.billId]: e.target.value })}
                 inputMode="decimal"
-                className="w-28 border px-2 py-1"
+                className="w-28 field"
                 aria-label={`Amount paid for ${b.name} ₹`}
               />
-              <button className="underline" onClick={() => run(b.billId, () => props.pay(b.billId, b.occurrence, amounts[b.billId] ?? b.amountText))}>
+              <button className="btn" onClick={() => run(b.billId, () => props.pay(b.billId, b.occurrence, amounts[b.billId] ?? b.amountText))}>
                 Mark paid
               </button>
               <button className="underline" onClick={() => run(b.billId, () => props.snooze(b.billId))}>
@@ -67,7 +67,7 @@ export function ReminderPopup(props: {
         ))}
       </ul>
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
-      <button className="mt-4 border px-3 py-1" onClick={() => ref.current?.close()}>
+      <button className="mt-4 btn" onClick={() => ref.current?.close()}>
         Close
       </button>
     </dialog>

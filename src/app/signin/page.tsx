@@ -2,13 +2,13 @@ import { AuthError, CredentialsSignin } from "next-auth";
 import { redirect } from "next/navigation";
 import { signIn } from "@/auth";
 
-const field = "mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2";
+const field = "mt-1 w-full field";
 
 export default async function SignIn({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   return (
-    <>
-      <h1 className="text-2xl font-semibold">Finance Management</h1>
+    <div className="auth-card mx-auto mt-4 max-w-md sm:mt-10">
+      <h1>Finance Management</h1>
       <p className="mt-2 text-stone-600">Invite-only. Sign in with the email you were invited with.</p>
       {error === "demo-full" && <p className="mt-4 text-sm text-red-700">Demo full, try later.</p>}
       {error === "1" && <p className="mt-4 text-sm text-red-700">Wrong email or password.</p>}
@@ -36,7 +36,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
           Password
           <input name="password" type="password" required autoComplete="current-password" className={field} />
         </label>
-        <button className="w-full rounded-lg bg-emerald-700 px-4 py-3 font-medium text-white">Sign in</button>
+        <button className="btn btn-wide">Sign in</button>
       </form>
       <form
         className="mt-6"
@@ -50,7 +50,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
           }
         }}
       >
-        <button className="w-full rounded-lg border border-emerald-700 px-4 py-3 font-medium text-emerald-800">
+        <button className="btn btn-wide btn-ghost">
           Try demo
         </button>
         <p className="mt-1 text-xs text-stone-600">A private copy with sample data. Deleted after 24 hours.</p>
@@ -58,6 +58,6 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
       <a href="/register" className="mt-6 inline-block text-sm underline">
         First time? Create your account
       </a>
-    </>
+    </div>
   );
 }

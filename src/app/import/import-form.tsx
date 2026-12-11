@@ -5,7 +5,7 @@ import { formatRupees } from "@/lib/money";
 import { commitAction, createRuleAction, previewAction, type ImportState } from "./actions";
 
 type Opt = { id: string; name: string };
-const box = "border px-2 py-1";
+const box = "field";
 
 export function ImportForm({ accounts, envelopes }: { accounts: Opt[]; envelopes: Opt[] }) {
   const [state, preview, previewing] = useActionState(previewAction, { stage: "upload" } as ImportState);
@@ -52,7 +52,7 @@ export function ImportForm({ accounts, envelopes }: { accounts: Opt[]; envelopes
             </li>
           ))}
         </ul>
-        <button disabled={committing || importable === 0} className="mt-4 border px-3 py-1">Import selected</button>
+        <button disabled={committing || importable === 0} className="mt-4 btn">Import selected</button>
       </form>
     );
   }
@@ -72,7 +72,7 @@ export function ImportForm({ accounts, envelopes }: { accounts: Opt[]; envelopes
             </select>
           </label>
         ))}
-        <button disabled={previewing} className="border px-3 py-1">Preview</button>
+        <button disabled={previewing} className="btn">Preview</button>
       </form>
     );
 
@@ -81,7 +81,7 @@ export function ImportForm({ accounts, envelopes }: { accounts: Opt[]; envelopes
       <input name="bank" required placeholder="Bank name (e.g. HDFC)" className={box} />
       <input name="file" type="file" accept=".csv,text/csv" required aria-label="Statement CSV" />
       <label className="text-sm"><input type="checkbox" name="remap" /> Change this bank&apos;s column mapping</label>
-      <button disabled={previewing} className="border px-3 py-1">Upload</button>
+      <button disabled={previewing} className="btn">Upload</button>
       {state.stage === "upload" && state.error && <p className="w-full text-red-700">{state.error}</p>}
     </form>
   );

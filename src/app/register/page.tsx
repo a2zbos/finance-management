@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { signIn } from "@/auth";
 import { MIN_PASSWORD_LENGTH, registerUser } from "@/domain/users";
 
-const field = "mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2";
+const field = "mt-1 w-full field";
 const messages: Record<string, string> = {
   NOT_INVITED: "That email isn't on the invite list.",
   EMAIL_TAKEN: "An account with that email already exists. Sign in instead.",
@@ -13,8 +13,8 @@ const messages: Record<string, string> = {
 export default async function Register({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   return (
-    <>
-      <h1 className="text-2xl font-semibold">Create your account</h1>
+    <div className="auth-card mx-auto mt-4 max-w-md sm:mt-10">
+      <h1>Create your account</h1>
       <p className="mt-2 text-stone-600">Only invited emails can register.</p>
       {error && <p className="mt-4 text-sm text-red-700">{messages[error] ?? "Something went wrong."}</p>}
       <form
@@ -49,8 +49,8 @@ export default async function Register({ searchParams }: { searchParams: Promise
           Password
           <input name="password" type="password" required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password" className={field} />
         </label>
-        <button className="w-full rounded-lg bg-emerald-700 px-4 py-3 font-medium text-white">Create account</button>
+        <button className="btn btn-wide">Create account</button>
       </form>
-    </>
+    </div>
   );
 }
