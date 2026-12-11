@@ -7,6 +7,7 @@ import { unassigned } from "@/domain/allocation";
 import { accountBalances, envelopeBalances, monthSpending } from "@/domain/spending";
 import { listAccounts } from "@/domain/accounts";
 import { listEnvelopes } from "@/domain/envelopes";
+import { dismissOnboarding, onboardingProgress } from "@/domain/onboarding";
 import { istDate } from "@/lib/dates";
 import { formatRupees, rupeesToPaise } from "@/lib/money";
 import { requireUser } from "@/lib/session";
@@ -14,7 +15,7 @@ import { requireUser } from "@/lib/session";
 export default async function Dashboard() {
   const userId = await requireUser();
   const today = istDate(new Date());
-  const [accounts, envelopes, accBal, envBal, spent, left, due, popup, upcoming] = await Promise.all([
+  const [accounts, envelopes, accBal, envBal, spent, left, due, popup, upcoming, start] = await Promise.all([
     listAccounts(userId),
     listEnvelopes(userId),
     accountBalances(userId),
@@ -24,6 +25,7 @@ export default async function Dashboard() {
     dueBills(userId, today),
     reminderPopup(userId, today),
     upcomingBills(userId),
+    onboardingProgress(userId),
   ]);
 
   async function payBill(billId: string, occurrence: number, amountText: string) {
@@ -41,6 +43,11 @@ export default async function Dashboard() {
     await snoozeBill(await requireUser(), billId, istDate(new Date()));
     revalidatePath("/");
   }
+  async function dismissStart() {
+    "use server";
+    await dismissOnboarding(await requireUser(), new Date());
+    revalidatePath("/");
+  }
   return (
     <>
       <ReminderPopup
@@ -56,6 +63,36 @@ export default async function Dashboard() {
         snooze={snooze}
       />
       <h1>Dashboard</h1>
+      {start.show && (
+        <section aria-label="Get started" className="card mt-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2>Get started</h2>
+              <p className="text-sm text-stone-600">Three quick steps and this page fills up.</p>
+            </div>
+            <form action={dismissStart}>
+              <button className="text-sm underline">Dismiss</button>
+            </form>
+          </div>
+          <ol className="mt-3 space-y-2">
+            {start.steps.map((st, i) => (
+              <li key={st.key} className="flex items-center gap-3">
+                <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold ${st.done ? "bg-mint text-ink" : "bg-brand text-white"}`}>
+                  {st.done ? "✓" : i + 1}
+                </span>
+                <div className="min-w-0">
+                  {st.done ? (
+                    <span className="text-stone-600 line-through">{st.label}</span>
+                  ) : (
+                    <a href={st.href} className="underline">{st.label}</a>
+                  )}
+                  {!st.done && <p className="text-sm text-stone-600">{st.hint}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         <div className="tile bg-brand text-white">
           <p className="tile-label">Unassigned</p>

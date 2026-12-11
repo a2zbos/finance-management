@@ -15,6 +15,7 @@ model User {
   isGuest         Boolean   @default(false)
   startersSeeded  Boolean   @default(false)
   reminderShownOn DateTime? @db.Date // IST date the reminder pop-up last showed
+  onboardingDismissedAt DateTime? // set when the user dismisses the first-run checklist
   createdAt       DateTime  @default(now())
 
   consents       Consent[]
