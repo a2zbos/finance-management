@@ -71,6 +71,7 @@ export default async function Dashboard() {
         <a className="underline" href="/rules">Rules</a>
         <a className="underline" href="/goals">Goals</a>
         <a className="underline" href="/subscriptions">Subscriptions</a>
+        <a className="underline" href="/insights">Insights</a>
         <a className="underline" href="/data">Your data</a>
       </p>
       <p className="mt-4">Spent this month: {formatRupees(spent)}</p>
